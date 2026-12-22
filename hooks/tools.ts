@@ -142,6 +142,14 @@ export function titleIn(transcript: string): string | null {
   return custom ?? auto
 }
 
+const PROVISIONAL_COLUMNS = 60
+
+/** Un mensaje como título provisional; vacío si es un comando o texto que añade el motor. */
+export function provisionalTitle(message: string): string {
+  const text = oneLine(message)
+  return /^[/<]/.test(text) ? '' : cut(text, PROVISIONAL_COLUMNS)
+}
+
 /** Líneas de salida de una llamada de terminal agrupada, con o sin error. */
 export function callOutput(call: Call & { output?: unknown }): string[] {
   if (call.tool !== 'Bash' && call.tool !== 'PowerShell') return []

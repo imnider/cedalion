@@ -5,10 +5,12 @@ import type { McpSummary, Repo, Section, Todo } from '../types'
 import { COLORS } from './look'
 import { LANGUAGES } from './texts'
 import type { Texts } from './texts'
-import { baseName, branchLine, cut, HINTED_SESSIONS, mcpSummary, needsThemeHint, share, tilde, titleIn, until } from './tools'
+import { baseName, branchLine, cut, HINTED_SESSIONS, mcpSummary, needsThemeHint, provisionalTitle, share, tilde, titleIn, until } from './tools'
 
 const PANE = 'cedalion'
 const title = atom({ plugin: 'cedalion', key: 'title' } as const, '', { shape: 'title-2' })
+// Hace de título mientras no hay otro: Claude Code no titula los mensajes muy cortos («hola»).
+const firstMessage = atom({ plugin: 'cedalion', key: 'firstMessage' } as const, '', { shape: 'first-1' })
 const NO_SERVERS: McpSummary = { active: [], signedOut: 0 }
 const mcp = atom({ plugin: 'cedalion', key: 'mcp' } as const, NO_SERVERS, { shape: 'mcp-1' })
 const todos = atom({ plugin: 'cedalion', key: 'todos' } as const, [], { shape: 'todos-1' })
@@ -212,12 +214,16 @@ export function registerSidebar(on: On, texts: Texts): void {
     const loaded = await next(e)
     if (loaded.skip !== undefined) return loaded
     await update($, title, () => '')
+    await update($, firstMessage, () => '')
     void refreshTitle($)
     return loaded
   })
 
-  on('turn.start', ($, e, next) => {
-    if (e.agentId === undefined) void followTitle($).catch(() => undefined)
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      await update($, firstMessage, first => first || provisionalTitle(e.text))
+      void followTitle($).catch(() => undefined)
+    }
     return next(e)
   })
 
@@ -418,8 +424,9 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (e.surface !== 'terminal') return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
-    const [name, servers, copies, opened, list, usage, now, known, limitTokens, pinned] = await Promise.all([
+    const [name, first, servers, copies, opened, list, usage, now, known, limitTokens, pinned] = await Promise.all([
       read($, title),
+      read($, firstMessage),
       read($, mcp),
       read($, repos),
       read($, section),
@@ -469,7 +476,7 @@ export function registerSidebar(on: On, texts: Texts): void {
           />
         </Box>
         <Box paddingTop={isInline ? 0 : 1}>
-          <Text bold color={COLORS.text} maxLines={2}>{name || texts.newSession}</Text>
+          <Text bold color={COLORS.text} maxLines={2}>{name || first || texts.newSession}</Text>
         </Box>
 
         <Box flexDirection="column">

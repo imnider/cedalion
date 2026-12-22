@@ -1,6 +1,6 @@
 {
   "name": "cedalion",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A side panel, a warm theme and an animated companion for the Claude Code terminal",
   "author": { "name": "Neider Velez", "url": "https://github.com/imnider" },
   "homepage": "https://github.com/imnider/cedalion",

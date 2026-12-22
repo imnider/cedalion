@@ -4,7 +4,7 @@ import { agentReport } from '../hooks/agents'
 import { createLedger, stillQueued } from '../hooks/queue'
 import { frameAt, LOOP_TICKS, STAGE } from '../hooks/stage'
 import { LANGUAGES } from '../hooks/texts'
-import { baseName, branchLine, callOutput, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, place, share, tilde, titleIn } from '../hooks/tools'
+import { baseName, branchLine, callOutput, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, place, provisionalTitle, share, tilde, titleIn } from '../hooks/tools'
 
 const call = {
   tool_use_id: 't1',
@@ -110,6 +110,7 @@ test('el panel muestra tareas y MCP activos', { options: { language: 'es' } }, a
 
 test('el título aparece durante el turno y sobrevive a un cambio rechazado', async ($, on) => {
   let isSaved = false
+  let isShort = true
   on('store.get', () => ({ value: undefined }))
   on('session.id', () => ({ value: 'a' }))
   on('session.info', () => ({ value: { transcriptPath: '/t/a.jsonl' } }) as never)
@@ -118,7 +119,7 @@ test('el título aparece durante el turno y sobrevive a un cambio rechazado', as
   on('fs.read', () => ({ value: isSaved ? '{"type":"ai-title","aiTitle":"Primera"}' : '' }) as never)
   on('clock.now', () => ({ value: 0 }))
   on('clock.sleep', () => {
-    isSaved = true
+    isSaved = !isShort
     return { value: undefined }
   })
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
@@ -143,6 +144,9 @@ test('el título aparece durante el turno y sobrevive a un cambio rechazado', as
 
   expect(await shown(/^New session$/)).toBe(true)
   await $.turn.start({ text: 'hola', turnId: 't1' })
+  expect(await shown(/^hola$/)).toBe(true)
+  isShort = false
+  await $.turn.start({ text: 'explica esto', turnId: 't2' })
   expect(await shown(/^Primera$/)).toBe(true)
   await $.session.load({ id: 'b' })
   expect(await shown(/^Primera$/)).toBe(true)
@@ -166,6 +170,13 @@ test('el título sale de la transcripción y /rename gana', async () => {
   expect(titleIn(`cortada"}\n${auto}\n{"type":"ai-ti`)).toBe('Automático')
   expect(titleIn(`${custom}\n${auto}`)).toBe('Mío')
   expect(titleIn('{"type":"user"}')).toBe(null)
+})
+
+test('sin título automático se usa el primer mensaje, si no es un comando', async () => {
+  expect(provisionalTitle(' Hola\n¿qué tal? ')).toBe('Hola ¿qué tal?')
+  expect(provisionalTitle('/init')).toBe('')
+  expect(provisionalTitle('<task-notification>')).toBe('')
+  expect(provisionalTitle('a'.repeat(200)).length).toBe(60)
 })
 
 test('la salida agrupada incluye el texto de un error', async () => {

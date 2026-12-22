@@ -12,6 +12,7 @@ declare module 'claude-code' {
   interface PluginState {
     'cedalion': {
       title: Shaped<string>
+      firstMessage: Shaped<string>
       mcp: Shaped<McpSummary>
       agentTypes: Shaped<AgentType[]>
       todos: Shaped<Todo[]>

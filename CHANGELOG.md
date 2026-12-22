@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-22)
+
+- The panel's title shows up during the first reply instead of when it ends, and follows `/resume` and `/clear`.
+- Claude Code gives no title to very short messages such as "hi": the panel shows your first message until there is one.
+
 ## 1.0.0 (2026-12-22)
 
 First public release.
