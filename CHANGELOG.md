@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 (2026-12-22)
+
+First public release.
+
+- Welcome screen with an animated companion.
+- Side panel: session title, context used, usage limits, tasks, Git branches and active MCP servers. It hides itself when the window is too narrow.
+- Prompt area with the mode and model below it, and queued messages shown in grey until Claude reads them.
+- The "Cedalion" theme.
+- Interface in English and Spanish.
+- `/panel`, `/title`, `/lang` and `/subagents`.

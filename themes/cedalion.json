@@ -1,0 +1,31 @@
+{
+  "name": "Cedalion",
+  "base": "dark",
+  "overrides": {
+    "text": "#eeeeee",
+    "inactive": "#808080",
+    "subtle": "#606060",
+    "claude": "#d97757",
+    "claudeShimmer": "#f0a58a",
+    "promptBorder": "#d97757",
+    "promptBorderShimmer": "#f0a58a",
+    "suggestion": "#666666",
+    "permission": "#5c9cf5",
+    "planMode": "#9d7cd8",
+    "autoAccept": "#8fae94",
+    "bashBorder": "#f5a742",
+    "success": "#7fd88f",
+    "error": "#e06c75",
+    "warning": "#b0896b",
+    "userMessageBackground": "#1e1e1e",
+    "userMessageBackgroundHover": "#282828",
+    "bashMessageBackgroundColor": "#1e1e1e",
+    "composerSidebarBackground": "#141414",
+    "diffAdded": "#20303b",
+    "diffRemoved": "#37222c",
+    "diffAddedDimmed": "#1b2b34",
+    "diffRemovedDimmed": "#2d1f26",
+    "diffAddedWord": "#2f5a4a",
+    "diffRemovedWord": "#6b2f3c"
+  }
+}

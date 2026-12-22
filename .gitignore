@@ -1,0 +1,15 @@
+# Types Claude Code writes when it loads the mod
+.claude-plugin/types/
+
+# Personal Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Captures and Python leftovers
+tools/out/
+tools/.venv/
+__pycache__/
+
+*.log
+.DS_Store
+Thumbs.db

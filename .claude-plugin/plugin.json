@@ -1,0 +1,20 @@
+{
+  "name": "cedalion",
+  "version": "1.0.0",
+  "description": "A side panel, a warm theme and an animated companion for the Claude Code terminal",
+  "author": { "name": "Neider Velez", "url": "https://github.com/imnider" },
+  "homepage": "https://github.com/imnider/cedalion",
+  "repository": "https://github.com/imnider/cedalion",
+  "license": "MIT",
+  "keywords": ["tui", "theme", "sidebar", "panel", "terminal"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language / Idioma",
+      "description": "Language of the interface / Idioma de la interfaz",
+      "options": ["en", "es"],
+      "default": "en"
+    }
+  }
+}

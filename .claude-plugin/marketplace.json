@@ -1,0 +1,11 @@
+{
+  "name": "cedalion",
+  "owner": { "name": "Neider Velez" },
+  "plugins": [
+    {
+      "name": "cedalion",
+      "source": "./",
+      "description": "A side panel, a warm theme and an animated companion for the Claude Code terminal"
+    }
+  ]
+}
