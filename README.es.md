@@ -113,6 +113,6 @@ Haz clic en **Git** o **MCP** en el panel para abrir o cerrar cada lista, y desp
 
 ## Créditos
 
-La idea fue de mi bella, inteligente, espectacular, diva novia @julsmagical.
+La idea fue de mi bella, inteligente, espectacular y diva novia, [@julsmagical](https://github.com/julsmagical).
 
 [MIT](LICENSE). Inspirado en [OpenCode](https://opencode.ai). Sin afiliación con OpenCode ni Anthropic; Claude es una marca de Anthropic.

@@ -113,6 +113,6 @@ Click **Git** or **MCP** in the panel to open or close each list, and scroll wit
 
 ## Credits
 
-The idea came from my beautiful, smart, spectacular diva of a girlfriend, @julsmagical.
+The idea came from my beautiful, smart, spectacular and diva girlfriend, [@julsmagical](https://github.com/julsmagical).
 
 [MIT](LICENSE). Inspired by [OpenCode](https://opencode.ai). Not affiliated with OpenCode or Anthropic; Claude is a trademark of Anthropic.
