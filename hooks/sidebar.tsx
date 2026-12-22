@@ -39,6 +39,8 @@ const ROOMY_COLUMNS = 111
 const TAIL_BYTES = 512 * 1024
 const FOOT_ROWS = 40
 const TITLE_RETRY_MS = 4000
+// Esperas al empezar un turno: el título automático se guarda a los pocos segundos.
+const TITLE_WAITS_MS = [1500, 1500, 2000, 3000, 5000, 10000, 20000]
 const SERVER_WAITS_MS = [500, 2500, 5000, 12000]
 const FOLDERS_CHECKED = 40
 
@@ -72,6 +74,15 @@ async function refreshTitle($: EngineInterface): Promise<boolean> {
     return found !== null
   } catch {
     return false
+  }
+}
+
+/** Busca el título mientras dura el turno, que puede ser largo; no hace nada si ya se conoce. */
+async function followTitle($: EngineInterface): Promise<void> {
+  for (const wait of TITLE_WAITS_MS) {
+    if (await read($, title)) return
+    await $.clock.sleep(wait)
+    if (await refreshTitle($)) return
   }
 }
 
@@ -193,6 +204,20 @@ export function registerSidebar(on: On, texts: Texts): void {
       void refreshLimit($, false).catch(() => undefined)
       void openFirstPane($, texts.session, true).catch(() => undefined)
     }
+    return next(e)
+  })
+
+  // /resume, /clear y similares cambian de conversación sin repetir `session.start`.
+  on('session.load', async ($, e, next) => {
+    const loaded = await next(e)
+    if (loaded.skip !== undefined) return loaded
+    await update($, title, () => '')
+    void refreshTitle($)
+    return loaded
+  })
+
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) void followTitle($).catch(() => undefined)
     return next(e)
   })
 

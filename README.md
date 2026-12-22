@@ -54,10 +54,19 @@ Your previous settings are saved as `settings.json.before-cedalion`.
 
 ### Update
 
-- Installed with `/plugin`: run `/plugin` and update cedalion there.
-- Installed with the script: run `git pull` and `./install.ps1` again.
+**It doesn't update by itself** unless you turn that on, because Claude Code leaves it off for plugins like this one.
 
-Then open a new session.
+- **Automatic** (installed with `/plugin`): run `/plugin`, open the **Marketplaces** tab, select `cedalion` and turn on auto-update. You do it once.
+- **By hand** (installed with `/plugin`): run these two commands in your terminal, outside Claude Code:
+
+  ```
+  claude plugin marketplace update cedalion
+  claude plugin update cedalion@cedalion
+  ```
+
+- **Installed with the script**: run `git pull` and `./install.ps1` again. This one is always by hand.
+
+Then open a new session. The [changelog](CHANGELOG.md) lists what each version brings.
 
 ### Uninstall
 
@@ -101,5 +110,9 @@ Click **Git** or **MCP** in the panel to open or close each list, and scroll wit
 
 - Tested on Windows 11 with Windows Terminal. Reports from macOS and Linux are welcome.
 - To change the code, start with [docs/development.md](docs/development.md) (in Spanish).
+
+## Credits
+
+The idea came from my beautiful, smart, spectacular diva of a girlfriend, @julsmagical.
 
 [MIT](LICENSE). Inspired by [OpenCode](https://opencode.ai). Not affiliated with OpenCode or Anthropic; Claude is a trademark of Anthropic.

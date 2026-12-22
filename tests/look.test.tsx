@@ -108,6 +108,46 @@ test('el panel muestra tareas y MCP activos', { options: { language: 'es' } }, a
   await ui.unmount()
 })
 
+test('el título aparece durante el turno y sobrevive a un cambio rechazado', async ($, on) => {
+  let isSaved = false
+  on('store.get', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'a' }))
+  on('session.info', () => ({ value: { transcriptPath: '/t/a.jsonl' } }) as never)
+  on('fs.exists', () => ({ value: true }))
+  on('fs.stat', () => ({ value: { kind: 'file', size: 10, mtimeMs: 0 } }) as never)
+  on('fs.read', () => ({ value: isSaved ? '{"type":"ai-title","aiTitle":"Primera"}' : '' }) as never)
+  on('clock.now', () => ({ value: 0 }))
+  on('clock.sleep', () => {
+    isSaved = true
+    return { value: undefined }
+  })
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  // El simulador no admite un cambio aceptado: /resume y /clear se comprueban en una sesión real.
+  on('session.load', () => ({ skip: 'no' }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200000 }, rateLimits: [] } }))
+  const shown = async (text: RegExp) => {
+    const ui = await $.ui.mount({
+      plugin: 'cedalion', surface: 'terminal', component: 'Pane', requestId: 'cedalion',
+      props: {
+        title: 'x', isFocused: false, bodyColumns: 40, placement: 'dock',
+        scroll: { offset: 0, bodyRows: 30 }, view: {},
+      },
+    })
+    let isFound = false
+    for (let i = 0; i < 50 && !isFound; i += 1) {
+      isFound = (await ui.find({ type: 'Text', text })) !== undefined
+    }
+    await ui.unmount()
+    return isFound
+  }
+
+  expect(await shown(/^New session$/)).toBe(true)
+  await $.turn.start({ text: 'hola', turnId: 't1' })
+  expect(await shown(/^Primera$/)).toBe(true)
+  await $.session.load({ id: 'b' })
+  expect(await shown(/^Primera$/)).toBe(true)
+})
+
 test('la salida de un comando se dibuja sin secuencias de escape', async $ => {
   const ui = await $.ui.mount({
     plugin: 'cedalion', surface: 'terminal', component: 'ToolResult', requestId: 't1',
