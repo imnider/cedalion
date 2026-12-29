@@ -100,9 +100,12 @@ Anything else? [Open an issue](https://github.com/imnider/cedalion/issues).
 | Command | What it does |
 |---|---|
 | `/panel` | Show or hide the panel |
+| `/timeline` | Go back to an earlier message |
 | `/title name` | Rename the panel's title; without a name, back to automatic |
 | `/lang en` or `/lang es` | Change the language |
 | `/subagents` | List the available subagents, project and global ones apart |
+
+`/timeline` lists the messages you have sent. Move with ↑ ↓ and the conversation follows; Enter stays there and Esc closes the list. You can also click a message. If the conversation was compacted, the list starts at that point.
 
 Click **Git** or **MCP** in the panel to open or close each list, and scroll with the mouse wheel.
 

@@ -8,6 +8,9 @@ export type Repo = { name: string; branch: string | null; commit: string }
 export type Section = 'git' | 'mcp' | 'none'
 export type Todo = { id: string; text: string; status: 'pending' | 'in_progress' | 'completed' }
 
+/** Un mensaje de la persona en `/timeline`; `id` es el de su fila en la conversación. */
+export type Entry = { id: string; text: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'cedalion': {
@@ -27,6 +30,8 @@ declare module 'claude-code' {
       isAutoHidden: Shaped<boolean>
       isPinned: Shaped<boolean>
       pending: Shaped<Pending[]>
+      entries: Shaped<Entry[]>
+      chosen: Shaped<number>
     }
   }
 }

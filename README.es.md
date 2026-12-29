@@ -100,9 +100,12 @@ Después elige otro tema con `/theme`.
 | Comando | Qué hace |
 |---|---|
 | `/panel` | Muestra u oculta el panel |
+| `/timeline` | Vuelve a un mensaje anterior |
 | `/title nombre` | Cambia el título del panel; sin nombre, vuelve al automático |
 | `/lang en` o `/lang es` | Cambia el idioma |
 | `/subagents` | Lista los subagentes disponibles, separando los del proyecto de los globales |
+
+`/timeline` lista los mensajes que has enviado. Muévete con ↑ ↓ y la conversación te sigue; Enter se queda ahí y Esc cierra la lista. También puedes hacer clic en un mensaje. Si la conversación se compactó, la lista empieza desde ese punto.
 
 Haz clic en **Git** o **MCP** en el panel para abrir o cerrar cada lista, y desplázala con la rueda del ratón.
 

@@ -5,6 +5,7 @@ import type { McpSummary, Repo, Section, Todo } from '../types'
 import { COLORS } from './look'
 import { LANGUAGES } from './texts'
 import type { Texts } from './texts'
+import { TIMELINE } from './timeline'
 import { baseName, branchLine, cut, HINTED_SESSIONS, mcpSummary, needsThemeHint, provisionalTitle, share, tilde, titleIn, until } from './tools'
 
 const PANE = 'cedalion'
@@ -197,6 +198,7 @@ export function registerSidebar(on: On, texts: Texts): void {
       await $.command.register({ name: 'subagents', description: texts.agentsHelp })
       await $.command.register({ name: 'title', description: texts.titleHelp })
       await $.command.register({ name: 'lang', description: texts.langHelp })
+      await $.command.register({ name: 'timeline', description: texts.timelineHelp, immediate: true })
       void countSession($).catch(() => undefined)
       void restoreSection($).catch(() => undefined)
       void offerTheme($).catch(() => undefined)
@@ -215,6 +217,8 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (loaded.skip !== undefined) return loaded
     await update($, title, () => '')
     await update($, firstMessage, () => '')
+    // Otra conversación tiene otros mensajes.
+    await $.ui.close({ id: TIMELINE }).catch(() => undefined)
     void refreshTitle($)
     return loaded
   })

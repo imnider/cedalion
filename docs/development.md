@@ -14,6 +14,7 @@ Notas para quien quiera cambiar el mod. Las reglas de trabajo están en [CLAUDE.
 | `hooks/stage.ts`, `mascot.tsx` | Rutina de la mascota y su reloj. |
 | `hooks/queue.ts` | Mensajes en cola. |
 | `hooks/agents.ts` | `/subagents`. |
+| `hooks/timeline.tsx` | `/timeline`: lista de mensajes y salto a cada uno. |
 | `hooks/heading.tsx` | Encabezados de Git y MCP, que se abren al pulsar. |
 | `hooks/gauge.tsx`, `ruler.tsx`, `pulse.tsx` | Medidores de ancho y animación de espera. |
 | `hooks/look.ts`, `texts.ts`, `tools.ts` | Colores y logo, textos en los dos idiomas y funciones sin efectos. |
@@ -62,4 +63,6 @@ Comprobados con la 2.1.355. Conviene repetir la prueba solo con una versión nue
 - **Modo:** Claude Code no informa qué modo está activo; se deduce del ancho de su etiqueta. `--permission-mode dontAsk` se ve como «Auto».
 - **Tope de contexto:** hasta la primera respuesta se informa el del modelo, no el real.
 - **Cola:** la señal fiable de que un mensaje se leyó es `turn.step`. Los comandos `/` no pasan por `prompt.submit` mientras están en cola.
+- **Eventos únicos:** `session.start` y `session.load` solo se pueden registrar una vez por mod; están en `sidebar.tsx`.
+- **Salto a un mensaje:** `$.ui.scroll` a una fila solo funciona al responder a un gesto de la persona (tecla, clic). Con una tecla hay que pedirlo en menos de 50 ms, así que va antes de leer nada: con dos lecturas delante se rechazaba el 18 %. Solo se conocen los mensajes desde la última compactación.
 - **Título automático:** no se genera para mensajes muy cortos («Hola», «Di: hola»); llega con el primer mensaje más largo. Mientras tanto, el panel muestra el primer mensaje.

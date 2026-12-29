@@ -1,4 +1,4 @@
-import type { McpSummary } from '../types'
+import type { Entry, McpSummary } from '../types'
 
 type Call = { tool: string; input: unknown }
 
@@ -275,6 +275,35 @@ export function branchLine(branch: string, width: number): string {
   if (branch.length <= width) return branch
   const last = branch.slice(branch.lastIndexOf('/') + 1)
   return cut(last === branch ? branch : `…/${last}`, width)
+}
+
+type Row = { role: string; text: string; uuid?: string; toolResults?: readonly unknown[] }
+
+/** Los mensajes que escribió la persona, sin resultados de herramientas ni avisos del motor. */
+export function promptsIn(messages: readonly Row[]): Entry[] {
+  return messages.flatMap(({ role, text, uuid, toolResults }) => {
+    const line = oneLine(text)
+    const isPrompt = role === 'user' && !toolResults?.length && line !== '' && !/^(<|\[Request interrupted)/.test(line)
+    return isPrompt && uuid ? [{ id: uuid, text: line }] : []
+  })
+}
+
+const PAGE = 10
+
+/** La posición a la que lleva una tecla en una lista de `count`; null si no mueve. */
+export function moveBy(key: string, index: number, count: number): number | null {
+  const steps: Record<string, number> = {
+    up: -1, down: 1, pageup: -PAGE, pagedown: PAGE, home: -count, end: count,
+  }
+  const step = steps[key]
+  return step === undefined || count === 0 ? null : Math.max(0, Math.min(count - 1, index + step))
+}
+
+/** El tramo de `rows` filas que deja `index` a la vista, centrado si se puede. */
+export function windowOf(count: number, index: number, rows: number): { start: number; end: number } {
+  const size = Math.max(1, Math.min(count, rows))
+  const start = Math.max(0, Math.min(count - size, index - Math.floor(size / 2)))
+  return { start, end: start + size }
 }
 
 export const HINTED_SESSIONS = 3

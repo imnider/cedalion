@@ -4,7 +4,7 @@ import { agentReport } from '../hooks/agents'
 import { createLedger, stillQueued } from '../hooks/queue'
 import { frameAt, LOOP_TICKS, STAGE } from '../hooks/stage'
 import { LANGUAGES } from '../hooks/texts'
-import { baseName, branchLine, callOutput, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, place, provisionalTitle, share, tilde, titleIn } from '../hooks/tools'
+import { baseName, branchLine, callOutput, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, moveBy, place, promptsIn, provisionalTitle, share, tilde, titleIn, windowOf } from '../hooks/tools'
 
 const call = {
   tool_use_id: 't1',
@@ -177,6 +177,56 @@ test('sin título automático se usa el primer mensaje, si no es un comando', as
   expect(provisionalTitle('/init')).toBe('')
   expect(provisionalTitle('<task-notification>')).toBe('')
   expect(provisionalTitle('a'.repeat(200)).length).toBe(60)
+})
+
+test('/timeline lista solo lo que escribió la persona', async () => {
+  const rows = [
+    { role: 'user', text: ' Hola\n¿qué tal? ', uuid: 'a' },
+    { role: 'assistant', text: 'Bien', uuid: 'b' },
+    { role: 'user', text: '', uuid: 'c', toolResults: [{}] },
+    { role: 'user', text: '<task-notification>x', uuid: 'd' },
+    { role: 'user', text: '[Request interrupted by user]', uuid: 'e' },
+    { role: 'user', text: 'Sigue', uuid: 'f' },
+  ]
+  expect(JSON.stringify(promptsIn(rows))).toBe('[{"id":"a","text":"Hola ¿qué tal?"},{"id":"f","text":"Sigue"}]')
+})
+
+test('la lista de mensajes se mueve sin salirse y deja a la vista el elegido', async () => {
+  expect(['up', 'down', 'home', 'end', 'pageup', 'x'].map(key => String(moveBy(key, 1, 3))).join()).toBe('0,2,0,2,0,null')
+  expect(moveBy('up', 0, 3)).toBe(0)
+  expect(moveBy('up', 0, 0)).toBe(null)
+  for (let index = 0; index < 50; index += 1) {
+    const { start, end } = windowOf(50, index, 9)
+    expect(end - start === 9 && start <= index && index < end && start >= 0 && end <= 50).toBe(true)
+  }
+  expect(JSON.stringify(windowOf(3, 2, 9))).toBe('{"start":0,"end":3}')
+})
+
+test('/timeline abre la lista con el último mensaje elegido', { options: { language: 'es' } }, async ($, on) => {
+  const done: string[] = []
+  on('session.messages', () => ({
+    value: [
+      { role: 'user', text: 'Primero', toolUses: [], uuid: 'a' },
+      { role: 'user', text: 'Segundo', toolUses: [], uuid: 'b' },
+    ],
+  }))
+  on('ui.open', (_, e) => {
+    done.push(`abre ${e.id}`)
+    return { value: { isPlaced: true } }
+  })
+  await $.command.run({ command: 'timeline', args: '' } as never)
+  const ui = await $.ui.mount({
+    plugin: 'cedalion', surface: 'terminal', component: 'Pane', requestId: 'cedalion-timeline',
+    props: {
+      title: 'x', isFocused: true, bodyColumns: 36, placement: 'dock',
+      scroll: { offset: 0, bodyRows: 30 }, view: {},
+    },
+  })
+  expect(await ui.find({ type: 'Text', text: /2\/2/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Primero$/ })).toBeDefined()
+  // El simulador no tiene conversación que mover: el salto se comprueba en una sesión real.
+  expect(done.join()).toBe('abre cedalion-timeline')
+  await ui.unmount()
 })
 
 test('la salida agrupada incluye el texto de un error', async () => {

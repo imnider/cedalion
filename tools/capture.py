@@ -11,6 +11,7 @@ Pasos:  size=95      cambia el ancho         clic=MCP    pulsa un encabezado del
 Variables:  CARPETA     dónde se abre la sesión (por defecto, este repo)
             INSTALADA=1 usa la copia instalada en vez de la de este repo
             EJEMPLO=1   ruta y límites de uso inventados, para capturas públicas
+            SESION=id   reanuda una copia de esa sesión (para ver /timeline, por ejemplo)
             CLAUDE_CONFIG_DIR  para probar en una configuración vacía
 """
 import re,sys,os,time,threading,winpty,pyte
@@ -22,6 +23,7 @@ out,cols,rows=os.path.join(AQUI,'out',sys.argv[1]),int(sys.argv[2]),int(sys.argv
 env={k:v for k,v in os.environ.items() if not k.startswith('CLAUDECODE') and not k.startswith('CLAUDE_CODE_')}
 env.update(COLORTERM='truecolor',TERM='xterm-256color')
 orden=['claude','--model','haiku']+([] if os.environ.get('INSTALADA') else ['--plugin-dir',REPO])
+if os.environ.get('SESION'): orden+=['--resume',os.environ['SESION'],'--fork-session']
 p=winpty.PtyProcess.spawn(orden,dimensions=(rows,cols),env=env,cwd=os.environ.get('CARPETA',REPO))
 class Scr(pyte.Screen):
     def select_graphic_rendition(self,*a,**k):

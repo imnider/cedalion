@@ -9,6 +9,7 @@ import { createLedger, stillQueued } from './queue'
 import { openFirstPane, registerSidebar } from './sidebar'
 import { STAGE } from './stage'
 import { textsFor } from './texts'
+import { registerTimeline } from './timeline'
 import { callOutput, describe, duration, editView, modelName, needsThemeHint, relative, shellOutput } from './tools'
 
 const WORDMARK_COLUMNS = 50
@@ -25,6 +26,7 @@ export const register: Register = (on, options) => {
   registerAgents(on, texts)
   registerSidebar(on, texts)
   registerPrompt(on, texts)
+  registerTimeline(on, texts)
 
   on('ui.render', { component: 'Welcome' }, async ($, e, next) => {
     if (e.surface !== 'terminal') return next(e)

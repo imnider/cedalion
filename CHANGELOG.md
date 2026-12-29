@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-29)
+
+- `/timeline`: list the messages you have sent and go back to any of them with the arrow keys or a click.
+
 ## 1.0.1 (2026-12-22)
 
 - The panel's title shows up during the first reply instead of when it ends, and follows `/resume` and `/clear`.
