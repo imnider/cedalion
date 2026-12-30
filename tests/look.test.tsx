@@ -389,6 +389,34 @@ test('the context is not shown as 0 after compacting', async ($, on) => {
   await ui.unmount()
 })
 
+test('/autocompact changes the limit in the panel without waiting for the turn to end', async ($, on) => {
+  let max = 400000
+  on('clock.now', () => ({ value: 0 }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0, rateLimits: [],
+      context: { window: 1000000, tokens: 50000, breakdown: { model: 'm', rawMaxTokens: max, autocompactSource: 'settings' } },
+    },
+  }) as never)
+  on('command.run', { command: 'autocompact' }, () => {
+    max = 200000
+    return { text: 'ok' }
+  })
+  const ui = await $.ui.mount({
+    plugin: 'cedalion', surface: 'terminal', component: 'Pane', requestId: 'cedalion',
+    props: {
+      title: 'x', isFocused: false, bodyColumns: 40, placement: 'dock',
+      scroll: { offset: 0, bodyRows: 30 }, view: {},
+    },
+  })
+  await $.command.run({ command: 'autocompact', args: '200k' } as never)
+  expect(await ui.find({ type: 'Text', text: /of 200K tokens/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^25% used/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('/subagents separates project ones from global ones', async () => {
   const one = (name: string, source: string) => ({ name, source, description: `Does ${name}. More detail.` })
   const report = agentReport([one('Explore', 'built-in'), one('mine', 'projectSettings')], LANGUAGES.es)

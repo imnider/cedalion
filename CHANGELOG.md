@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5 (2026-12-30)
+
+- `/autocompact` updates the context limit in the panel right away, also while Claude is working, instead of when it finishes.
+
 ## 1.1.4 (2026-12-30)
 
 - After compacting, the panel says "Session compacted" instead of showing the context at 0%, until the next reply measures it. A resumed conversation without a figure says "Not measured yet".

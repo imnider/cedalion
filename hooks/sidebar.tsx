@@ -356,6 +356,15 @@ export function registerSidebar(on: On, texts: Texts): void {
     return renamed
   })
 
+  // It applies right away, also in the middle of a turn: waiting for the end would leave the old limit.
+  on('command.run', { command: 'autocompact' }, async ($, e, next) => {
+    const done = await next(e)
+    // With a measured conversation the engine already answers with the real limit.
+    const isAnswered = (await read($, unmeasured)) === 'compacted'
+    await refreshLimit($, isAnswered).catch(() => undefined)
+    return done
+  })
+
   // When /mcp closes there may be new or newly authenticated servers.
   on('command.run', { command: 'mcp' }, async ($, e, next) => {
     const done = await next(e)
