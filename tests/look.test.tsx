@@ -358,6 +358,37 @@ test('the panel redraws its usage limits when the engine measures them', async (
   await ui.unmount()
 })
 
+test('the context is not shown as 0 after compacting', async ($, on) => {
+  let tokens: number | undefined
+  on('clock.now', () => ({ value: 0 }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200000, tokens }, rateLimits: [] } }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  const ui = await $.ui.mount({
+    plugin: 'cedalion', surface: 'terminal', component: 'Pane', requestId: 'cedalion',
+    props: {
+      title: 'x', isFocused: false, bodyColumns: 40, placement: 'dock',
+      scroll: { offset: 0, bodyRows: 30 }, view: {},
+    },
+  })
+  const measure = (now?: number) => {
+    tokens = now
+    return $.session.measure({ context: { window: 200000, tokens }, rateLimits: [], changed: ['context'] })
+  }
+  const shows = async (text: RegExp) => (await ui.find({ type: 'Text', text })) !== undefined
+
+  // A new conversation really is at 0.
+  expect(await shows(/^0% used/)).toBe(true)
+  await measure(50000)
+  expect(await shows(/^25% used/)).toBe(true)
+  await measure(undefined)
+  expect(await shows(/^Session compacted$/)).toBe(true)
+  expect(await shows(/0% used/)).toBe(false)
+  await measure(60000)
+  expect(await shows(/^30% used/)).toBe(true)
+  expect(await shows(/Session compacted/)).toBe(false)
+  await ui.unmount()
+})
+
 test('/subagents separates project ones from global ones', async () => {
   const one = (name: string, source: string) => ({ name, source, description: `Does ${name}. More detail.` })
   const report = agentReport([one('Explore', 'built-in'), one('mine', 'projectSettings')], LANGUAGES.es)

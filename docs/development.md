@@ -63,6 +63,7 @@ Verified with 2.1.355. Only worth testing again with a new version.
 - **Panel width:** unless the person asks for it, it is placed from 144 columns up, or from 110 if they have opened it before.
 - **Mode:** Claude Code doesn't report which mode is active; it is inferred from the width of its label. `--permission-mode dontAsk` shows as "Auto".
 - **Context limit:** until the first reply the model's limit is reported, not the real one.
+- **Context after compacting:** `$.session.usage()` has no `tokens` until the next response, and `session.compact` skips user mods (`bypassed by cc-plugin-sec-default` in the debug log). The panel infers it: the figure of a measured conversation is gone without a `session.load`. The size Claude Code records after compacting leaves out the fixed part, so it isn't shown: the next response measured more than twice as much.
 - **Usage limits:** a mod only gets those in the last response of this session (`$.session.usage()`, `session.measure`). Usage spent in another window or device shows up with the next response; there is no official way to ask for it, as `/usage` does.
 - **Reload:** Claude Code watches the installed copy and reloads the mod in open sessions when it changes. Module variables start over; `$.state` stays. What must survive goes there (`savedChats`).
 - **Commands:** they wait for the turn to end unless registered with `immediate: true`. Even then, the text they return isn't drawn until the turn ends, so it only suits those whose effect shows elsewhere (`/panel`, `/title`, `/timeline`).

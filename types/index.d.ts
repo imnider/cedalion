@@ -6,6 +6,8 @@ export type AgentType = { name: string; description: string; source: string }
 export type Repo = { name: string; branch: string | null; commit: string }
 /** The panel list that is open: one at a time, because the panel allows a single scrolling area. */
 export type Section = 'git' | 'mcp' | 'none'
+/** What a missing context figure means: nothing sent yet, just compacted, or messages nobody has measured. */
+export type Unmeasured = 'new' | 'compacted' | 'unknown'
 export type Todo = { id: string; text: string; status: 'pending' | 'in_progress' | 'completed' }
 
 /** One of the person's messages in `/timeline`; `id` is that of its row in the conversation. */
@@ -45,6 +47,7 @@ declare module 'claude-code' {
       free: Shaped<number>
       columns: Shaped<number>
       limit: Shaped<number>
+      unmeasured: Shaped<Unmeasured>
       isAutoHidden: Shaped<boolean>
       isPinned: Shaped<boolean>
       sideChat: Shaped<SideChat>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 (2026-12-30)
+
+- After compacting, the panel says "Session compacted" instead of showing the context at 0%, until the next reply measures it. A resumed conversation without a figure says "Not measured yet".
+- After `/clear`, the context limit in the panel stays the real one instead of jumping to the model's maximum.
+
 ## 1.1.3 (2026-12-30)
 
 - Each branch in the Git section of the panel has a small branch mark next to its name. It is drawn with plain terminal lines, so it needs no special font and never turns into an emoji.

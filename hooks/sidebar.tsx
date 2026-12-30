@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { McpSummary, Repo, SavedChats, Section, Todo } from '../types'
+import type { McpSummary, Repo, SavedChats, Section, Todo, Unmeasured } from '../types'
 import { COLORS } from './look'
 import { LANGUAGES } from './texts'
 import type { Texts } from './texts'
@@ -28,6 +28,9 @@ const columns = atom({ plugin: 'cedalion', key: 'columns' } as const, 0, { shape
 
 // Tokens at which the conversation is compacted: the real limit, which may be below the model's.
 const limit = atom({ plugin: 'cedalion', key: 'limit' } as const, 0, { shape: 'limit-1' })
+
+// What it means that there is no context figure: Claude Code only has the last response's, and drops it when compacting.
+const unmeasured = atom({ plugin: 'cedalion', key: 'unmeasured' } as const, 'new' as Unmeasured, { shape: 'unmeasured-1' })
 
 // Hidden for lack of room, and opened by hand even though it doesn't fit beside the chat.
 const isAutoHidden = atom({ plugin: 'cedalion', key: 'isAutoHidden' } as const, false, { shape: 'hidden-1' })
@@ -127,6 +130,18 @@ async function refreshLimit($: EngineInterface, isAnswered: boolean): Promise<vo
   const isProvisional = !isAnswered && PROVISIONAL.includes(found.autocompactSource)
   const seen = isProvisional ? await $.store.get(key) : undefined
   await update($, limit, () => (typeof seen === 'number' ? seen : found.rawMaxTokens))
+}
+
+/**
+ * Keeps what a missing figure would mean from now on. Claude Code doesn't let mods see a compaction, but
+ * one is the only thing that drops the figure of a conversation already measured without switching to another.
+ */
+async function noteMeasured($: EngineInterface): Promise<void> {
+  const { context } = await $.session.usage()
+  if (context.tokens !== undefined) return void (await update($, unmeasured, () => 'compacted'))
+  const rows = await $.session.messages({ last: 1 })
+  const hasMessages = Array.isArray(rows) && rows.length > 0
+  await update($, unmeasured, why => (!hasMessages ? 'new' : why === 'new' ? 'unknown' : why))
 }
 
 // The open /btw questions. Claude Code docks them in the panel's place, as tabs of it and with a
@@ -280,6 +295,7 @@ export function registerSidebar(on: On, texts: Texts): void {
       void refreshTitle($)
       void followServers($).catch(() => undefined)
       void refreshLimit($, false).catch(() => undefined)
+      void noteMeasured($).catch(() => undefined)
       void openFirstPane($, texts.session, true).catch(() => undefined)
       // Keeps the time left of the usage limits moving while nothing else happens.
       $.clock.every(COUNTDOWN_MS, () => update($, ticks, n => n + 1))
@@ -295,6 +311,10 @@ export function registerSidebar(on: On, texts: Texts): void {
     await saveChats($)
     await update($, title, () => '')
     await update($, firstMessage, () => '')
+    await update($, unmeasured, () => 'new')
+    void noteMeasured($).catch(() => undefined)
+    // What is kept in `$.state` belongs to each conversation: a new one starts without its limit.
+    void refreshLimit($, false).catch(() => undefined)
     // Another conversation has other messages.
     await $.ui.close({ id: TIMELINE }).catch(() => undefined)
     void refreshTitle($)
@@ -467,6 +487,7 @@ export function registerSidebar(on: On, texts: Texts): void {
   // The figures are those of the last response in this session: usage spent elsewhere shows up with the next.
   on('session.measure', async ($, e, next) => {
     const measured = await next(e)
+    if (e.context.tokens !== undefined) await update($, unmeasured, () => 'compacted')
     await update($, ticks, n => n + 1)
     return measured
   })
@@ -574,7 +595,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (e.surface !== 'terminal') return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
-    const [name, first, servers, copies, opened, list, usage, now, known, limitTokens, pinned] = await Promise.all([
+    const [name, first, servers, copies, opened, list, usage, now, known, limitTokens, pinned, why] = await Promise.all([
       read($, title),
       read($, firstMessage),
       read($, mcp),
@@ -586,9 +607,12 @@ export function registerSidebar(on: On, texts: Texts): void {
       read($, dock),
       read($, limit),
       read($, isPinned),
+      read($, unmeasured),
       read($, ticks),
     ])
     const { tokens = 0, window } = usage.context
+    // Without a figure, 0 would be false unless the conversation is new.
+    const missing = usage.context.tokens === undefined && why !== 'new' ? texts.unmeasured[why] : undefined
     const max = limitTokens || window
     const percent = share(tokens, max)
     const width = Math.max(10, e.props.bodyColumns - 4)
@@ -632,14 +656,14 @@ export function registerSidebar(on: On, texts: Texts): void {
         <Box flexDirection="column">
           <Text bold color={COLORS.text}>{texts.context}</Text>
           <Text color={COLORS.muted}>
-            {tokens.toLocaleString('en-US')} {texts.of} {Math.round(max / 1000)}K tokens
+            {missing ?? `${tokens.toLocaleString('en-US')} ${texts.of} ${Math.round(max / 1000)}K tokens`}
           </Text>
           <Text wrap="truncate-end">
             <Text color={percent >= 80 ? COLORS.error : COLORS.accent}>{'━'.repeat(filled)}</Text>
             <Text color={COLORS.faint}>{'━'.repeat(width - filled)}</Text>
           </Text>
           <Text color={COLORS.muted}>
-            {percent}% {texts.used}{usage.cost ? ` · $${usage.cost.usd.toFixed(2)}` : ''}
+            {missing ? texts.measuredLater : `${percent}% ${texts.used}`}{usage.cost ? ` · $${usage.cost.usd.toFixed(2)}` : ''}
           </Text>
         </Box>
 
