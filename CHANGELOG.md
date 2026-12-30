@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 (2026-12-30)
+
+- Each branch in the Git section of the panel has a small branch mark next to its name. It is drawn with plain terminal lines, so it needs no special font and never turns into an emoji.
+
 ## 1.1.2 (2026-12-30)
 
 - `/panel` and `/title` run right away while Claude is working, instead of waiting for it to finish.

@@ -692,7 +692,10 @@ export function registerSidebar(on: On, texts: Texts): void {
                   return (
                     <Box flexDirection="column" paddingLeft={2}>
                       <Text color={COLORS.muted}>{cut(repo.name, width - 2)}</Text>
-                      <Text color={repo.branch ? COLORS.second : COLORS.dim}>{'  '}{branchLine(line, width - 4)}</Text>
+                      <Text color={repo.branch ? COLORS.second : COLORS.dim}>
+                        {/* Box-drawing strokes: every font has them and they never turn into an emoji. */}
+                        <Text color={COLORS.dim}>{repo.branch ? '├╴' : '  '}</Text>{branchLine(line, width - 4)}
+                      </Text>
                     </Box>
                   )
                 })}
