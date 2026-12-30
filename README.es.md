@@ -107,6 +107,8 @@ Después elige otro tema con `/theme`.
 
 `/timeline` lista los mensajes que has enviado. Muévete con ↑ ↓ y la conversación te sigue; Enter se queda ahí y Esc cierra la lista. También puedes hacer clic en un mensaje. Si la conversación se compactó, la lista empieza desde ese punto.
 
+Mientras haya una pregunta de `/btw` abierta, el panel se aparta y la carpeta y la versión siguen abajo; vuelve al cerrarla (`/btw` otra vez, o Ctrl+X X). En ventanas de menos de 110 columnas, recupéralo con `/panel`. Una pregunta nueva ocupa el lugar de la anterior, abierta o cerrada; `/btw` a secas reabre la última. A partir de ocho en una conversación, las nuevas siguen dentro de la última.
+
 Haz clic en **Git** o **MCP** en el panel para abrir o cerrar cada lista, y desplázala con la rueda del ratón.
 
 ## Bueno saberlo

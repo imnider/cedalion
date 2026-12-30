@@ -107,6 +107,8 @@ Anything else? [Open an issue](https://github.com/imnider/cedalion/issues).
 
 `/timeline` lists the messages you have sent. Move with ↑ ↓ and the conversation follows; Enter stays there and Esc closes the list. You can also click a message. If the conversation was compacted, the list starts at that point.
 
+While a `/btw` side question is open, the panel steps aside and the folder and version stay at the bottom; it comes back when you close it (`/btw` again, or Ctrl+X X). In windows under 110 columns, bring it back with `/panel`. A new side question takes the place of the one before, open or closed; `/btw` alone reopens the last one. After eight in a conversation, new questions continue in the last one.
+
 Click **Git** or **MCP** in the panel to open or close each list, and scroll with the mouse wheel.
 
 ## Good to know

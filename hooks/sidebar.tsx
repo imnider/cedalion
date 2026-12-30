@@ -6,7 +6,7 @@ import { COLORS } from './look'
 import { LANGUAGES } from './texts'
 import type { Texts } from './texts'
 import { TIMELINE } from './timeline'
-import { baseName, branchLine, cut, HINTED_SESSIONS, mcpSummary, needsThemeHint, provisionalTitle, share, tilde, titleIn, until } from './tools'
+import { baseName, branchLine, chatWidth, cut, HINTED_SESSIONS, mcpSummary, needsThemeHint, NO_CHAT, provisionalTitle, share, tilde, titleIn, until } from './tools'
 
 const PANE = 'cedalion'
 const title = atom({ plugin: 'cedalion', key: 'title' } as const, '', { shape: 'title-2' })
@@ -128,8 +128,61 @@ async function refreshLimit($: EngineInterface, isAnswered: boolean): Promise<vo
   await update($, limit, () => (typeof seen === 'number' ? seen : found.rawMaxTokens))
 }
 
-const openPane = ($: EngineInterface, name: string) =>
-  $.ui.open({ id: PANE, title: name, backgroundColor: COLORS.pane, columns: PANE_COLUMNS })
+// Las preguntas de /btw abiertas. Claude Code las acopla en el mismo sitio que el panel, como
+// pestañas suyas y con otro ancho: mientras haya alguna, el panel se aparta y luego vuelve.
+const SIDE_CHAT = /^btw-\d+$/
+const sideChats = new Set<string>()
+// Las ya cerradas. /btw solo las oculta, y con la siguiente pregunta las volvería a abrir todas.
+const closedChats = new Set<string>()
+let isPanelDue = false
+// Entre cerrar una pregunta y abrir la que la sustituye, el panel no debe asomar.
+let isReplacing = false
+// Claude Code guarda como mucho 8 preguntas; una sin leer lo está hasta que se dibuja.
+const CLOSE_TRIES = 8
+const READ_WAIT_MS = 120
+let wasPinned = false
+// Ancho de la terminal al escribir /btw: el motor solo lo da en ese momento.
+let terminal = 0
+// Lo mismo, para lo que se dibuja junto a la caja de texto y debajo.
+const sideChat = atom({ plugin: 'cedalion', key: 'sideChat' } as const, NO_CHAT, { shape: 'chat-3' })
+
+async function openPane($: EngineInterface, name: string): Promise<{ isPlaced: boolean }> {
+  if (sideChats.size > 0) {
+    isPanelDue = true
+    return { isPlaced: false }
+  }
+  return $.ui.open({ id: PANE, title: name, backgroundColor: COLORS.pane, columns: PANE_COLUMNS })
+}
+
+const isPanelPlaced = async ($: EngineInterface): Promise<boolean> =>
+  (await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)
+
+async function setPanelAside($: EngineInterface, id: string): Promise<void> {
+  const isFirst = sideChats.size === 0
+  sideChats.add(id)
+  if (!isFirst || isReplacing) return
+  // También si espera sin dibujarse por falta de sitio: aparecería al ensanchar la ventana.
+  isPanelDue = (await $.ui.panes()).some(pane => pane.id === PANE)
+  if (!isPanelDue) return
+  // Cerrarlo borra que estaba fijado en una ventana estrecha.
+  wasPinned = await read($, isPinned)
+  await $.ui.close({ id: PANE })
+}
+
+async function bringPanelBack($: EngineInterface, id: string, name: string): Promise<void> {
+  if (!sideChats.delete(id)) return
+  await restorePanel($, name)
+}
+
+async function restorePanel($: EngineInterface, name: string): Promise<void> {
+  if (sideChats.size > 0 || isReplacing) return
+  await update($, sideChat, () => NO_CHAT)
+  if (!isPanelDue) return
+  isPanelDue = false
+  await update($, isPinned, () => wasPinned)
+  wasPinned = false
+  await openPane($, name)
+}
 
 /**
  * Al instalar el mod, Claude Code solo coloca el panel por su cuenta en terminales de 144 columnas
@@ -215,6 +268,7 @@ export function registerSidebar(on: On, texts: Texts): void {
   on('session.load', async ($, e, next) => {
     const loaded = await next(e)
     if (loaded.skip !== undefined) return loaded
+    closedChats.clear()
     await update($, title, () => '')
     await update($, firstMessage, () => '')
     // Otra conversación tiene otros mensajes.
@@ -265,9 +319,55 @@ export function registerSidebar(on: On, texts: Texts): void {
     return done
   })
 
+  on('ui.open', async ($, e, next) => {
+    if (!SIDE_CHAT.test(e.id)) return next(e)
+    // Al final enfoca la que toca (la pregunta nueva, o la última con /btw a secas): solo vuelve esa.
+    if (closedChats.has(e.id) && !e.focus) return { value: { isPlaced: false, reason: 'closed' } }
+    closedChats.delete(e.id)
+    await setPanelAside($, e.id).catch(() => undefined)
+    // El ancho del panel: así su pie cabe debajo de /btw en las mismas ventanas, también si luego se
+    // estrechan, porque a un panel ajeno ya abierto no se le puede cambiar. 0 si nunca se acopla.
+    const asked = terminal > 0 ? PANE_COLUMNS : 0
+    if (asked > 0) await update($, sideChat, () => ({ terminal, asked, isPanelDue }))
+    const opened = await next(asked > 0 ? { ...e, columns: asked } : e)
+    if (!opened.value?.isPlaced) await bringPanelBack($, e.id, texts.session).catch(() => undefined)
+    return opened
+  })
+
+  on('command.run', { command: 'btw' }, async ($, e, next) => {
+    terminal = e.presentation.isFullscreen ? e.presentation.columns : 0
+    if (sideChats.size === 0) return next(e)
+    // Con una abierta, la nueva saldría en otra pestaña: `/btw` a secas cierra antes la que hay.
+    const isQuestion = e.args.trim() !== ''
+    isReplacing = isQuestion
+    try {
+      let closed = await next({ ...e, args: '' })
+      // Si otra terminó de responder oculta, `/btw` a secas la enseña en vez de cerrar: se insiste.
+      for (let tries = 1; sideChats.size > 0 && tries < CLOSE_TRIES; tries += 1) {
+        await $.clock.sleep(READ_WAIT_MS)
+        closed = await next({ ...e, args: '' })
+      }
+      return isQuestion ? await next(e) : closed
+    } finally {
+      isReplacing = false
+      await restorePanel($, texts.session).catch(() => undefined)
+    }
+  })
+
+  on('ui.close', async ($, e, next) => {
+    const closed = await next(e)
+    if (sideChats.has(e.id)) closedChats.add(e.id)
+    await bringPanelBack($, e.id, texts.session).catch(() => undefined)
+    return closed
+  })
+
   on('command.run', { command: 'panel' }, async $ => {
-    const open = (await $.ui.panes()).find(pane => pane.id === PANE)
-    if (open?.isPlaced) {
+    if (sideChats.size > 0) {
+      isPanelDue = !isPanelDue
+      await update($, sideChat, chat => ({ ...chat, isPanelDue }))
+      return { text: isPanelDue ? texts.panelLater : texts.panelClosed }
+    }
+    if (await isPanelPlaced($)) {
       await $.ui.close({ id: PANE })
       await update($, dock, () => 0)
       return { text: texts.panelClosed }
@@ -381,9 +481,12 @@ export function registerSidebar(on: On, texts: Texts): void {
 
   // Continúa el panel junto a la caja de texto, hasta el borde inferior.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    const width = await read($, dock)
+    const chat = await read($, sideChat)
+    const width = chat.asked > 0
+      ? chatWidth(chat, e.viewport?.columns ?? 0, e.props.maxColumns)
+      : await read($, dock)
     if (e.surface !== 'terminal' || width === 0 || e.props.maxColumns < width + 1) return next(e)
-    if (!(await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)) return next(e)
+    if (chat.asked === 0 && !(await isPanelPlaced($))) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
     const [root, version, home] = await Promise.all([
@@ -412,8 +515,15 @@ export function registerSidebar(on: On, texts: Texts): void {
           backgroundColor={COLORS.pane}
           paddingX={2}
           paddingBottom={1}
-          rowGap={1}
+          rowGap={chat.isPanelDue ? 0 : 1}
         >
+          {chat.isPanelDue ? (
+            <Box paddingBottom={1}>
+              <Text color={COLORS.muted} wrap="truncate-end">
+                <Text color={COLORS.accent}>/btw</Text> {texts.panelBack}
+              </Text>
+            </Box>
+          ) : null}
           <Text color={COLORS.muted} wrap="truncate-start">{tilde(root, home)}</Text>
           <Text color={COLORS.muted} wrap="truncate-end">
             <Text color={COLORS.accent}>●</Text> <Text bold color={COLORS.text}>Claude Code</Text>{' '}

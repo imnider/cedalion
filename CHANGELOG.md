@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-30)
+
+- `/btw` no longer opens as a tab of the panel: the panel steps aside while a side question is open and comes back when you close it. The folder and version stay below the side question, with a reminder of how to get the panel back.
+- Closing `/btw` really puts the side question away: the next one opens on its own instead of next to the old ones, also if one was still open. `/btw` alone brings back the last one.
+
 ## 1.1.0 (2026-12-29)
 
 - `/timeline`: list the messages you have sent and go back to any of them with the arrow keys or a click.

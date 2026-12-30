@@ -1,4 +1,4 @@
-import type { Entry, McpSummary } from '../types'
+import type { Entry, Footer, McpSummary, SideChat } from '../types'
 
 type Call = { tool: string; input: unknown }
 
@@ -212,6 +212,27 @@ const MODES: readonly Mode[] = [
 
 /** Columnas de la fila bajo la caja de texto, sin sus márgenes. */
 export const footerColumns = (columns: number, isDocked: boolean): number => columns - (isDocked ? 5 : 4)
+
+export const NO_CHAT: SideChat = { terminal: 0, asked: 0, isPanelDue: false }
+
+/**
+ * Ancho real de /btw, o 0 si no se sabe. `beside` son las columnas que deja a la conversación. La
+ * persona pudo arrastrar el panel (la terminal mide igual) o cambiar la ventana (el panel mide
+ * igual): vale lo que encaje con `room`, un tercio de la terminal de ahora.
+ */
+export function chatWidth({ terminal, asked }: Pick<SideChat, 'terminal' | 'asked'>, beside: number, room: number): number {
+  if (Math.floor(terminal / 3) === room) return Math.max(0, terminal - beside - 1)
+  return Math.floor((beside + asked + 1) / 3) === room ? asked : 0
+}
+
+/**
+ * Columnas de la fila bajo la caja de texto con /btw abierto; 0 si no se sabe. Vale lo que informó
+ * la línea de estado con este mismo ancho; hasta que llega, lo que mide si nada cambió al abrirlo.
+ */
+export function chatRow({ terminal, asked }: Pick<SideChat, 'terminal' | 'asked'>, footer: Footer, beside: number): number {
+  if (footer.beside === beside) return footer.row
+  return terminal - beside - 1 === asked ? footerColumns(beside, true) : 0
+}
 
 const SHORTEST_PILL = Math.min(...MODES.map(mode => mode.pill.length))
 

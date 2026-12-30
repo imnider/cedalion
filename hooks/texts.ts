@@ -31,6 +31,8 @@ const es = {
   panelHelp: 'Muestra u oculta el panel lateral (contexto, tareas y MCP)',
   panelOpen: 'Panel abierto.',
   panelClosed: 'Panel oculto.',
+  panelLater: 'El panel volverá al cerrar /btw.',
+  panelBack: 'para volver al panel',
   agentsHelp: 'Lista los subagentes disponibles, separando los de proyecto y los globales',
   agentsUnknown: 'Todavía no se conocen: aparecen con el primer mensaje de la sesión.',
   agentGroups: {
@@ -86,6 +88,8 @@ const en: Texts = {
   panelHelp: 'Show or hide the side panel (context, tasks and MCP)',
   panelOpen: 'Panel opened.',
   panelClosed: 'Panel hidden.',
+  panelLater: 'The panel will be back when you close /btw.',
+  panelBack: 'to return to the panel',
   agentsHelp: 'List the available subagents, project and global ones apart',
   agentsUnknown: 'Not known yet: they show up with the first message of the session.',
   agentGroups: {

@@ -11,6 +11,15 @@ export type Todo = { id: string; text: string; status: 'pending' | 'in_progress'
 /** Un mensaje de la persona en `/timeline`; `id` es el de su fila en la conversación. */
 export type Entry = { id: string; text: string }
 
+/**
+ * `/btw` acoplado: ancho de la terminal al abrirlo, el que se pidió para él (0 si no hay) y si el
+ * panel volverá al cerrarlo.
+ */
+export type SideChat = { terminal: number; asked: number; isPanelDue: boolean }
+
+/** Ancho de la fila bajo la caja de texto y el que tenía entonces la conversación. */
+export type Footer = { row: number; beside: number }
+
 declare module 'claude-code' {
   interface PluginState {
     'cedalion': {
@@ -29,6 +38,7 @@ declare module 'claude-code' {
       limit: Shaped<number>
       isAutoHidden: Shaped<boolean>
       isPinned: Shaped<boolean>
+      sideChat: Shaped<SideChat>
       pending: Shaped<Pending[]>
       entries: Shaped<Entry[]>
       chosen: Shaped<number>

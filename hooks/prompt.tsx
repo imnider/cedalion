@@ -1,9 +1,10 @@
 import { atom, read } from 'claude-code'
 import type { On } from 'claude-code'
 
+import type { Footer } from '../types'
 import { COLORS } from './look'
 import type { Texts } from './texts'
-import { footerColumns, hintParts, mentions, modeByFree, modelName, pick, place, reserved, share } from './tools'
+import { chatRow, footerColumns, hintParts, mentions, modeByFree, modelName, NO_CHAT, pick, place, reserved, share } from './tools'
 
 // Los mismos valores que guarda sidebar.tsx: el motor pide declararlos en cada archivo que los lee.
 const dock = atom({ plugin: 'cedalion', key: 'dock' } as const, 0, { shape: 'dock-1' })
@@ -12,6 +13,12 @@ const branch = atom({ plugin: 'cedalion', key: 'branch' } as const, '', { shape:
 const limit = atom({ plugin: 'cedalion', key: 'limit' } as const, 0, { shape: 'limit-1' })
 const seenColumns = atom({ plugin: 'cedalion', key: 'columns' } as const, 0, { shape: 'columns-1' })
 const free = atom({ plugin: 'cedalion', key: 'free' } as const, 0, { shape: 'free-1' })
+
+const sideChat = atom({ plugin: 'cedalion', key: 'sideChat' } as const, NO_CHAT, { shape: 'chat-3' })
+
+// El ancho real de la fila solo lo recibe la línea de estado, que se dibuja antes que la del modo; esta
+// se repite tras cada medida de `gauge`, así que lee siempre el último.
+let footer: Footer = { row: 0, beside: 0 }
 
 const LONGEST_PILL = 30
 
@@ -38,18 +45,21 @@ export function registerPrompt(on: On, texts: Texts): void {
     if (e.surface !== 'terminal' || isShellMode) return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
-    const [model, freeColumns, width, knownColumns] = await Promise.all([
+    const [model, freeColumns, width, knownColumns, chat] = await Promise.all([
       $.session.model(),
       read($, free),
       read($, dock),
       read($, seenColumns),
+      read($, sideChat),
     ])
     const columns = e.viewport?.columns ?? 80
-    const row = footerColumns(columns, width > 0)
+    const known = chat.asked > 0 ? chatRow(chat, footer, columns) : footerColumns(columns, width > 0)
+    const row = known || footerColumns(columns, false)
     const used = freeColumns > 0 ? row - freeColumns : 0
     // `don't ask` ocupa lo mismo que `auto`: si es el modo de la configuración, no se adivina.
     const setting = (await $.config.list()).find(item => item.key === 'permissionMode')?.value
-    const mode = setting === 'dontAsk' ? null : modeByFree(row, freeColumns)
+    // Sin saber cuánto mide la fila (al cambiar la ventana con /btw abierto), tampoco.
+    const mode = setting === 'dontAsk' || known === 0 ? null : modeByFree(row, freeColumns)
     const rest = hintParts(hint).join('  ')
 
     return (
@@ -80,12 +90,17 @@ export function registerPrompt(on: On, texts: Texts): void {
   })
 
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
+    footer = { row: e.props.columns, beside: e.viewport?.columns ?? 0 }
     // Un comando statusLine propio de la persona tiene prioridad.
-    if (e.props.text !== null || e.props.isManaged || e.props.maxRows < 1) return next(e)
+    if (e.surface !== 'terminal' || e.props.text !== null || e.props.isManaged || e.props.maxRows < 1) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
     // Con el panel abierto, la carpeta y el contexto ya se ven allí.
     if ((await read($, dock)) > 0) return Box({})
+    // Con /btw, la carpeta está en el pie de al lado (la fila mide menos), pero el contexto no.
+    const isChatting = (await read($, sideChat)).asked > 0
+    const beside = e.viewport?.columns ?? 0
+    const isBesideFoot = isChatting && e.props.columns === footerColumns(beside, true)
 
     const [usage, root, home, line, max] = await Promise.all([
       $.session.usage(),
@@ -100,7 +115,7 @@ export function registerPrompt(on: On, texts: Texts): void {
 
     return (
       <Box width="100%" justifyContent="space-between" columnGap={2} paddingRight={1}>
-        <Text color={COLORS.muted} wrap="truncate-start">{place(root, home, line)}</Text>
+        <Text color={COLORS.muted} wrap="truncate-start">{isBesideFoot ? '' : place(root, home, line)}</Text>
         <Box flexShrink={0}>
           <Text color={COLORS.muted}>{[context, cost].filter(Boolean).join('  ')}</Text>
         </Box>

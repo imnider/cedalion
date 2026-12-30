@@ -1,10 +1,11 @@
+import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
 import { agentReport } from '../hooks/agents'
 import { createLedger, stillQueued } from '../hooks/queue'
 import { frameAt, LOOP_TICKS, STAGE } from '../hooks/stage'
 import { LANGUAGES } from '../hooks/texts'
-import { baseName, branchLine, callOutput, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, moveBy, place, promptsIn, provisionalTitle, share, tilde, titleIn, windowOf } from '../hooks/tools'
+import { baseName, branchLine, callOutput, chatRow, chatWidth, needsThemeHint, footerColumns, hintParts, mcpSummary, modeByFree, mentions, modelName, moveBy, place, promptsIn, provisionalTitle, share, tilde, titleIn, windowOf } from '../hooks/tools'
 
 const call = {
   tool_use_id: 't1',
@@ -291,6 +292,25 @@ test('el modo se deduce de lo medido en una terminal real', async () => {
   expect(seen(93, true, 60)).toBe(null)
 })
 
+test('el pie mide lo mismo que /btw, también si cambia la ventana o se arrastra', async () => {
+  const chat = { terminal: 150, asked: 49 }
+  expect(chatWidth(chat, 100, 50)).toBe(49)
+  // Aún sin acoplar, la conversación ocupa toda la ventana.
+  expect(chatWidth(chat, 150, 50)).toBe(0)
+  // Ventana a 170 columnas; panel arrastrado a 40; ventana y panel a la vez: no se sabe.
+  expect(chatWidth(chat, 120, 56)).toBe(49)
+  expect(chatWidth(chat, 109, 50)).toBe(40)
+  expect(chatWidth(chat, 90, 56)).toBe(0)
+})
+
+test('con /btw, la fila del modo mide lo que informa la línea de estado', async () => {
+  const chat = { terminal: 150, asked: 36 }
+  expect(chatRow(chat, { row: 0, beside: 0 }, 113)).toBe(108)
+  // Ventana encogida a 113 columnas, con /btw encima de la caja: manda lo medido.
+  expect(chatRow(chat, { row: 109, beside: 113 }, 113)).toBe(109)
+  expect(chatRow(chat, { row: 109, beside: 113 }, 90)).toBe(0)
+})
+
 test('un mensaje pasa de en cola a leído aunque el motor le cambie el id', async () => {
   const ledger = createLedger()
   const sent = [{ text: 'sigue', turnId: 't1', isHeld: false }, { text: 'espera', turnId: 't1', isHeld: true }]
@@ -343,4 +363,91 @@ test('la rama ocupa siempre una sola fila', async () => {
 
 test('el porcentaje usado se mide contra el tope real', async () => {
   expect([share(346800, 400000), share(5, 0), share(9, 3)].join()).toBe('87,0,100')
+})
+
+// Hace de /btw: abre y cierra sus paneles desde otro mod.
+const sideChat = {
+  name: 'side-chat',
+  tier: 'builtin' as const,
+  register: (on: On) => {
+    on('command.run', { command: 'abre' }, async ($, e) => {
+      await $.ui.open({ id: e.args })
+      await $.ui.open({ id: e.args, focus: true })
+      return {}
+    })
+    let current = ''
+    on('command.run', { command: 'btw' }, async ($, e) => {
+      if (e.args) await $.ui.open({ id: e.args, focus: true })
+      else await $.ui.close({ id: current })
+      current = e.args
+      return {}
+    })
+    on('command.run', { command: 'retoma' }, async ($, e) => {
+      await $.ui.open({ id: e.args })
+      return {}
+    })
+    on('command.run', { command: 'cierra' }, async ($, e) => {
+      await $.ui.close({ id: e.args })
+      return {}
+    })
+  },
+}
+
+test('el panel se aparta mientras /btw está abierto y vuelve al cerrarlo', { plugins: [sideChat] }, async ($, on) => {
+  const open = new Set<string>()
+  const asked: string[] = []
+  on('ui.open', (_, e) => {
+    open.add(e.id)
+    asked.push(`abre ${e.id}`)
+    return { value: { isPlaced: true as const } }
+  })
+  on('ui.close', (_, e) => {
+    open.delete(e.id)
+    asked.push(`cierra ${e.id}`)
+    return { value: undefined }
+  })
+  on('ui.panes', () => ({
+    value: [...open].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })),
+  }))
+  const run = (command: string, args = '') => $.command.run({ command, args, presentation: { isFullscreen: true, columns: 150 } } as never)
+  const shown = () => [...open].sort().join(' ')
+
+  await run('panel')
+  expect(shown()).toBe('cedalion')
+  await run('abre', 'btw-1')
+  await run('abre', 'btw-2')
+  expect(shown()).toBe('btw-1 btw-2')
+  await run('cierra', 'btw-1')
+  expect(shown()).toBe('btw-2')
+  await run('cierra', 'btw-2')
+  expect(shown()).toBe('cedalion')
+
+  // /panel con /btw abierto decide si el panel vuelve, sin mezclarlos.
+  await run('abre', 'btw-1')
+  expect((await run('panel')).text).toBe(LANGUAGES.en.panelClosed)
+  await run('cierra', 'btw-1')
+  expect(shown()).toBe('')
+
+  // Una pregunta nueva no trae de vuelta las cerradas, aunque /btw intente abrirlas.
+  await run('retoma', 'btw-1')
+  await run('abre', 'btw-3')
+  expect(shown()).toBe('btw-3')
+  await run('cierra', 'btw-3')
+
+  // Otra pregunta con una abierta: se cierra esa antes, sin que asome el panel entre las dos.
+  await run('panel')
+  await run('btw', 'btw-4')
+  asked.length = 0
+  await run('btw', 'btw-5')
+  expect(asked.join()).toBe('cierra btw-4,abre btw-5')
+  expect(shown()).toBe('btw-5')
+  await run('btw')
+  expect(shown()).toBe('cedalion')
+  await run('panel')
+
+  // Oculto antes de /btw, sigue oculto después.
+  await run('abre', 'btw-1')
+  expect(shown()).toBe('btw-1')
+  await run('cierra', 'btw-1')
+  expect(shown()).toBe('')
 })
