@@ -63,6 +63,9 @@ Verified with 2.1.355. Only worth testing again with a new version.
 - **Panel width:** unless the person asks for it, it is placed from 144 columns up, or from 110 if they have opened it before.
 - **Mode:** Claude Code doesn't report which mode is active; it is inferred from the width of its label. `--permission-mode dontAsk` shows as "Auto".
 - **Context limit:** until the first reply the model's limit is reported, not the real one.
+- **Usage limits:** a mod only gets those in the last response of this session (`$.session.usage()`, `session.measure`). Usage spent in another window or device shows up with the next response; there is no official way to ask for it, as `/usage` does.
+- **Reload:** Claude Code watches the installed copy and reloads the mod in open sessions when it changes. Module variables start over; `$.state` stays. What must survive goes there (`savedChats`).
+- **Commands:** they wait for the turn to end unless registered with `immediate: true`. Even then, the text they return isn't drawn until the turn ends, so it only suits those whose effect shows elsewhere (`/panel`, `/title`, `/timeline`).
 - **Queue:** the reliable sign that a message was read is `turn.step`. `/` commands don't go through `prompt.submit` while queued.
 - **Single events:** `session.start` and `session.load` can only be registered once per mod; they are in `sidebar.tsx`.
 - **Jumping to a message:** `$.ui.scroll` to a row only works in response to the person's gesture (key, click). With a key it must be requested within 50 ms, so it goes before reading anything: with two reads in front, 18% were rejected. Only messages since the last compaction are known.

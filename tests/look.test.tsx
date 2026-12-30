@@ -337,6 +337,27 @@ test('MCP servers are split between active and signed out', async () => {
   expect(JSON.stringify(mcpSummary(tools))).toBe('{"active":["Google Drive","kb"],"signedOut":2}')
 })
 
+test('the panel redraws its usage limits when the engine measures them', async ($, on) => {
+  let percentUsed = 12
+  on('clock.now', () => ({ value: 0 }))
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { window: 200000 }, rateLimits: [{ kind: 'five_hour', percentUsed }] },
+  }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  const ui = await $.ui.mount({
+    plugin: 'cedalion', surface: 'terminal', component: 'Pane', requestId: 'cedalion',
+    props: {
+      title: 'x', isFocused: false, bodyColumns: 40, placement: 'dock',
+      scroll: { offset: 0, bodyRows: 30 }, view: {},
+    },
+  })
+  expect(await ui.find({ type: 'Text', text: /^12%$/ })).toBeDefined()
+  percentUsed = 13
+  await $.session.measure({ context: { window: 200000 }, rateLimits: [], changed: ['rateLimits'] })
+  expect(await ui.find({ type: 'Text', text: /^13%$/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('/subagents separates project ones from global ones', async () => {
   const one = (name: string, source: string) => ({ name, source, description: `Does ${name}. More detail.` })
   const report = agentReport([one('Explore', 'built-in'), one('mine', 'projectSettings')], LANGUAGES.es)

@@ -17,6 +17,15 @@ export type Entry = { id: string; text: string }
  */
 export type SideChat = { terminal: number; asked: number; isPanelDue: boolean }
 
+/** What the mod knows about `/btw`, kept so that it survives a reload of the mod (an update, for example). */
+export type SavedChats = {
+  open: string[]
+  closed: string[]
+  isPanelDue: boolean
+  wasPinned: boolean
+  terminal: number
+}
+
 /** Width of the row below the text box and the width the conversation had at that moment. */
 export type Footer = { row: number; beside: number }
 
@@ -39,6 +48,7 @@ declare module 'claude-code' {
       isAutoHidden: Shaped<boolean>
       isPinned: Shaped<boolean>
       sideChat: Shaped<SideChat>
+      savedChats: Shaped<SavedChats>
       pending: Shaped<Pending[]>
       entries: Shaped<Entry[]>
       chosen: Shaped<number>

@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { McpSummary, Repo, Section, Todo } from '../types'
+import type { McpSummary, Repo, SavedChats, Section, Todo } from '../types'
 import { COLORS } from './look'
 import { LANGUAGES } from './texts'
 import type { Texts } from './texts'
@@ -54,6 +54,7 @@ const HEAD_ROWS = 10
 const LEAST_LIST_ROWS = 3
 const TODO_ROWS = 6
 const THEME_WAIT_MS = 1500
+const COUNTDOWN_MS = 20_000
 
 const PROVISIONAL: readonly string[] = ['model-default', 'auto']
 const SHELLS: readonly string[] = ['Bash', 'PowerShell']
@@ -145,6 +146,26 @@ let wasPinned = false
 let terminal = 0
 // The same, for what is drawn beside and below the text box.
 const sideChat = atom({ plugin: 'cedalion', key: 'sideChat' } as const, NO_CHAT, { shape: 'chat-3' })
+
+// Updating the mod reloads it in the open sessions and empties the variables above: they are saved here.
+const NOTHING_SAVED: SavedChats = { open: [], closed: [], isPanelDue: false, wasPinned: false, terminal: 0 }
+const savedChats = atom({ plugin: 'cedalion', key: 'savedChats' } as const, NOTHING_SAVED, { shape: 'saved-1' })
+
+async function saveChats($: EngineInterface): Promise<void> {
+  const now = { open: [...sideChats], closed: [...closedChats], isPanelDue, wasPinned, terminal }
+  await update($, savedChats, () => now).catch(() => undefined)
+}
+
+// What is saved ends with the process, so it always describes this terminal.
+async function recoverChats($: EngineInterface): Promise<void> {
+  const saved = await read($, savedChats)
+  for (const id of saved.closed) closedChats.add(id)
+  for (const id of saved.open) sideChats.add(id)
+  if (sideChats.size === 0) return
+  isPanelDue = saved.isPanelDue
+  wasPinned = saved.wasPinned
+  terminal = saved.terminal
+}
 
 async function openPane($: EngineInterface, name: string): Promise<{ isPlaced: boolean }> {
   if (sideChats.size > 0) {
@@ -244,12 +265,12 @@ export function registerSidebar(on: On, texts: Texts): void {
 
   on('session.start', async ($, e, next) => {
     if (e.isInteractive) {
-      await $.command.register({
-        name: 'panel',
-        description: texts.panelHelp,
-      })
+      await recoverChats($).catch(() => undefined)
+      // Without `immediate` they wait for the turn to end. /subagents does wait: its text isn't drawn until
+      // then anyway, and a queued row at least shows it is coming. So does /lang, which may reload the mod.
+      await $.command.register({ name: 'panel', description: texts.panelHelp, immediate: true })
       await $.command.register({ name: 'subagents', description: texts.agentsHelp })
-      await $.command.register({ name: 'title', description: texts.titleHelp })
+      await $.command.register({ name: 'title', description: texts.titleHelp, immediate: true })
       await $.command.register({ name: 'lang', description: texts.langHelp })
       await $.command.register({ name: 'timeline', description: texts.timelineHelp, immediate: true })
       void countSession($).catch(() => undefined)
@@ -260,6 +281,8 @@ export function registerSidebar(on: On, texts: Texts): void {
       void followServers($).catch(() => undefined)
       void refreshLimit($, false).catch(() => undefined)
       void openFirstPane($, texts.session, true).catch(() => undefined)
+      // Keeps the time left of the usage limits moving while nothing else happens.
+      $.clock.every(COUNTDOWN_MS, () => update($, ticks, n => n + 1))
     }
     return next(e)
   })
@@ -269,6 +292,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     const loaded = await next(e)
     if (loaded.skip !== undefined) return loaded
     closedChats.clear()
+    await saveChats($)
     await update($, title, () => '')
     await update($, firstMessage, () => '')
     // Another conversation has other messages.
@@ -298,12 +322,12 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (name) {
       await $.store.set(key, name)
       await update($, title, () => name)
-      return { text: `✓ ${name}` }
+      return { text: `✓ ${name}`, isTextDisplayOnly: true }
     }
     await $.store.delete(key)
     await update($, title, () => '')
     await refreshTitle($)
-    return { text: texts.titleReset }
+    return { text: texts.titleReset, isTextDisplayOnly: true }
   })
 
   on('command.run', { command: 'rename' }, async ($, e, next) => {
@@ -331,6 +355,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (asked > 0) await update($, sideChat, () => ({ terminal, asked, isPanelDue }))
     const opened = await next(asked > 0 ? { ...e, columns: asked } : e)
     if (!opened.value?.isPlaced) await bringPanelBack($, e.id, texts.session).catch(() => undefined)
+    await saveChats($)
     return opened
   })
 
@@ -351,13 +376,16 @@ export function registerSidebar(on: On, texts: Texts): void {
     } finally {
       isReplacing = false
       await restorePanel($, texts.session).catch(() => undefined)
+      await saveChats($)
     }
   })
 
   on('ui.close', async ($, e, next) => {
     const closed = await next(e)
-    if (sideChats.has(e.id)) closedChats.add(e.id)
+    if (!sideChats.has(e.id)) return closed
+    closedChats.add(e.id)
     await bringPanelBack($, e.id, texts.session).catch(() => undefined)
+    await saveChats($)
     return closed
   })
 
@@ -365,18 +393,19 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (sideChats.size > 0) {
       isPanelDue = !isPanelDue
       await update($, sideChat, chat => ({ ...chat, isPanelDue }))
-      return { text: isPanelDue ? texts.panelLater : texts.panelClosed }
+      await saveChats($)
+      return { text: isPanelDue ? texts.panelLater : texts.panelClosed, isTextDisplayOnly: true }
     }
     if (await isPanelPlaced($)) {
       await $.ui.close({ id: PANE })
       await update($, dock, () => 0)
-      return { text: texts.panelClosed }
+      return { text: texts.panelClosed, isTextDisplayOnly: true }
     }
     const width = await read($, columns)
     await update($, isPinned, () => width > 0 && width < ROOMY_COLUMNS)
     await update($, isAutoHidden, () => false)
     await openPane($, texts.session)
-    return { text: texts.panelOpen }
+    return { text: texts.panelOpen, isTextDisplayOnly: true }
   })
 
   on('tool.call', async ($, e, next) => {
@@ -433,6 +462,13 @@ export function registerSidebar(on: On, texts: Texts): void {
       await refreshTitle($)
     })
     return done
+  })
+
+  // The figures are those of the last response in this session: usage spent elsewhere shows up with the next.
+  on('session.measure', async ($, e, next) => {
+    const measured = await next(e)
+    await update($, ticks, n => n + 1)
+    return measured
   })
 
   on('ui.message', { element: 'section-git' }, async ($, e, next) => {

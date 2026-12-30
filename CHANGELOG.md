@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 (2026-12-30)
+
+- `/panel` and `/title` run right away while Claude is working, instead of waiting for it to finish.
+- The usage limits in the panel update as soon as Claude Code reports them, and the time left keeps counting down while you are idle.
+- Updating the plugin with a session open no longer brings back the `/btw` questions you had closed.
+- The confirmations of `/panel` and `/title` are only for you: Claude doesn't read them.
+
 ## 1.1.1 (2026-12-30)
 
 - `/btw` no longer opens as a tab of the panel: the panel steps aside while a side question is open and comes back when you close it. The folder and version stay below the side question, with a reminder of how to get the panel back.

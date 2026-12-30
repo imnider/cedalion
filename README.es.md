@@ -83,6 +83,8 @@ Después elige otro tema con `/theme`.
 
 **El tope de contexto cambia tras la primera respuesta.** Claude Code solo informa el tope real cuando ya respondió. cedalion lo recuerda para tus próximas sesiones con ese modelo.
 
+**Los límites de uso no coinciden con `/usage`.** El panel muestra los que llegaron con la última respuesta de Claude en esa sesión. Lo que gastes en otra ventana o equipo aparece con la siguiente respuesta.
+
 **En los menús, la opción elegida sale en gris oscuro.** Claude Code usa ese mismo color en el borde del panel al pasar el cursor, y así el borde no cambia. Para darle otro, edita `suggestion` en `themes/cedalion.json`.
 
 ¿Otra cosa? [Abre un issue](https://github.com/imnider/cedalion/issues).

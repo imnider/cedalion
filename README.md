@@ -83,6 +83,8 @@ Then choose another theme with `/theme`.
 
 **The context limit changes after the first reply.** Claude Code only reports the real limit once it has replied. cedalion remembers it for your next sessions with that model.
 
+**The usage limits don't match `/usage`.** The panel shows the ones that came with Claude's last reply in this session. What you spend in another window or device shows up with the next reply.
+
 **The selected option in menus is dark grey.** Claude Code uses the same colour for the panel's edge when the pointer is over it, and this keeps that edge steady. To change it, edit `suggestion` in `themes/cedalion.json`.
 
 Anything else? [Open an issue](https://github.com/imnider/cedalion/issues).
