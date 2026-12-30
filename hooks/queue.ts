@@ -1,8 +1,8 @@
 import type { Pending } from '../types'
 
 /**
- * Los mensajes que siguen en cola cuando empieza una petición al modelo. El motor entrega los
- * normales entre dos pasos del turno; los enviados con espera, al acabar el turno.
+ * The messages still queued when a request to the model starts. The engine delivers normal ones
+ * between two steps of the turn; those sent to wait, when the turn ends.
  */
 export function stillQueued(pending: readonly Pending[], turnId: string): Pending[] {
   return pending.filter(item => item.isHeld && item.turnId === turnId)
@@ -11,8 +11,8 @@ export function stillQueued(pending: readonly Pending[], turnId: string): Pendin
 const COMMAND = /^\/[\w:-]+(\s|$)/
 
 /**
- * Dice si una fila es un mensaje en cola. El motor no lo indica y le va cambiando el id, así que
- * se reconoce por el texto; las filas ya dibujadas como leídas no vuelven a la cola.
+ * Tells whether a row is a queued message. The engine doesn't say so and keeps changing its id, so it
+ * is recognized by its text; rows already drawn as read don't go back to the queue.
  */
 export function createLedger() {
   const settled = new Set<string>()
@@ -25,7 +25,7 @@ export function createLedger() {
     isQueued(id: string, raw: string, pending: readonly Pending[]): boolean {
       if (settled.has(id)) return false
       const text = raw.trim()
-      // Un comando solo se dibuja así mientras espera, y el motor no avisa de su envío.
+      // A command is only drawn like this while it waits, and the engine doesn't announce its submission.
       if (COMMAND.test(text) && !submitted.has(text)) return true
       if (pending.some(item => item.text === text)) return true
       settled.add(id)

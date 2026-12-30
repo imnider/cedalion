@@ -10,26 +10,26 @@ import { baseName, branchLine, chatWidth, cut, HINTED_SESSIONS, mcpSummary, need
 
 const PANE = 'cedalion'
 const title = atom({ plugin: 'cedalion', key: 'title' } as const, '', { shape: 'title-2' })
-// Hace de título mientras no hay otro: Claude Code no titula los mensajes muy cortos («hola»).
+// Stands in as the title until there is one: Claude Code doesn't title very short messages ("hi").
 const firstMessage = atom({ plugin: 'cedalion', key: 'firstMessage' } as const, '', { shape: 'first-1' })
 const NO_SERVERS: McpSummary = { active: [], signedOut: 0 }
 const mcp = atom({ plugin: 'cedalion', key: 'mcp' } as const, NO_SERVERS, { shape: 'mcp-1' })
 const todos = atom({ plugin: 'cedalion', key: 'todos' } as const, [], { shape: 'todos-1' })
 const ticks = atom({ plugin: 'cedalion', key: 'ticks' } as const, 0, { shape: 'ticks-1' })
 
-// Ancho del panel mientras está acoplado a la derecha; 0 en cualquier otro caso.
+// Width of the panel while docked on the right; 0 in any other case.
 const dock = atom({ plugin: 'cedalion', key: 'dock' } as const, 0, { shape: 'dock-1' })
 
-// La franja junto al prompt admite un tercio de la terminal: con 36 cabe desde 111 columnas.
+// The strip beside the prompt may take a third of the terminal: 36 fits from 111 columns up.
 const branch = atom({ plugin: 'cedalion', key: 'branch' } as const, '', { shape: 'branch-1' })
 
 const free = atom({ plugin: 'cedalion', key: 'free' } as const, 0, { shape: 'free-1' })
 const columns = atom({ plugin: 'cedalion', key: 'columns' } as const, 0, { shape: 'columns-1' })
 
-// Tokens a los que se compacta la conversación: el tope real, que puede ser menor que el del modelo.
+// Tokens at which the conversation is compacted: the real limit, which may be below the model's.
 const limit = atom({ plugin: 'cedalion', key: 'limit' } as const, 0, { shape: 'limit-1' })
 
-// Oculto por falta de sitio, y abierto a mano aunque no quepa al lado.
+// Hidden for lack of room, and opened by hand even though it doesn't fit beside the chat.
 const isAutoHidden = atom({ plugin: 'cedalion', key: 'isAutoHidden' } as const, false, { shape: 'hidden-1' })
 const isPinned = atom({ plugin: 'cedalion', key: 'isPinned' } as const, false, { shape: 'pinned-1' })
 const section = atom({ plugin: 'cedalion', key: 'section' } as const, 'git' as Section, { shape: 'section-1' })
@@ -37,20 +37,20 @@ const repos = atom({ plugin: 'cedalion', key: 'repos' } as const, [] as Repo[], 
 
 const PANE_COLUMNS = 36
 
-// Desde aquí caben el panel y su pie, que no puede pasar de un tercio de la terminal.
+// From here up both the panel and its footer fit; the footer can't exceed a third of the terminal.
 const ROOMY_COLUMNS = 111
 const TAIL_BYTES = 512 * 1024
 const FOOT_ROWS = 40
 const TITLE_RETRY_MS = 4000
-// Esperas al empezar un turno: el título automático se guarda a los pocos segundos.
+// Waits when a turn starts: the automatic title is saved a few seconds in.
 const TITLE_WAITS_MS = [1500, 1500, 2000, 3000, 5000, 10000, 20000]
 const SERVER_WAITS_MS = [500, 2500, 5000, 12000]
 const FOLDERS_CHECKED = 40
 
-// Margen, título (hasta dos filas), contexto y el encabezado de MCP, con sus separaciones.
+// Margin, title (up to two rows), context and the MCP heading, with the gaps between them.
 const HEAD_ROWS = 10
 
-// Con menos sitio para la lista abierta, se desplaza el panel entero.
+// With less room than this for the open list, the whole panel scrolls.
 const LEAST_LIST_ROWS = 3
 const TODO_ROWS = 6
 const THEME_WAIT_MS = 1500
@@ -60,7 +60,7 @@ const SHELLS: readonly string[] = ['Bash', 'PowerShell']
 
 const MARKS = { pending: '[ ]', in_progress: '[•]', completed: '[✓]' } as const
 
-/** Lee el título real de la sesión; devuelve si lo encontró. */
+/** Reads the session's real title; returns whether it found one. */
 async function refreshTitle($: EngineInterface): Promise<boolean> {
   try {
     const own = await $.store.get(`title:${await $.session.id()}`)
@@ -80,7 +80,7 @@ async function refreshTitle($: EngineInterface): Promise<boolean> {
   }
 }
 
-/** Busca el título mientras dura el turno, que puede ser largo; no hace nada si ya se conoce. */
+/** Looks for the title during the turn, which may be long; does nothing if it is already known. */
 async function followTitle($: EngineInterface): Promise<void> {
   for (const wait of TITLE_WAITS_MS) {
     if (await read($, title)) return
@@ -95,7 +95,7 @@ async function repoAt($: EngineInterface, path: string): Promise<Repo | null> {
   return { name: baseName(copy.root), branch: copy.branch, commit: (copy.revision ?? '').slice(0, 7) }
 }
 
-/** El repo de la carpeta de la sesión y los que tenga justo dentro, cada uno con su rama. */
+/** The repo of the session's folder and those directly inside it, each with its branch. */
 async function refreshRepos($: EngineInterface): Promise<void> {
   const root = await $.session.root()
   const own = await repoAt($, root)
@@ -114,8 +114,8 @@ async function refreshRepos($: EngineInterface): Promise<void> {
 }
 
 /**
- * El tope real de la conversación. Antes del primer turno el motor aún responde el del modelo, así
- * que al empezar vale más el último que se vio con ese modelo; tras un turno ya es el definitivo.
+ * The conversation's real limit. Before the first turn the engine still answers with the model's, so
+ * at the start the last one seen with that model is a better guess; after a turn it is final.
  */
 async function refreshLimit($: EngineInterface, isAnswered: boolean): Promise<void> {
   const { context } = await $.session.usage({ breakdown: 'summary' })
@@ -128,22 +128,22 @@ async function refreshLimit($: EngineInterface, isAnswered: boolean): Promise<vo
   await update($, limit, () => (typeof seen === 'number' ? seen : found.rawMaxTokens))
 }
 
-// Las preguntas de /btw abiertas. Claude Code las acopla en el mismo sitio que el panel, como
-// pestañas suyas y con otro ancho: mientras haya alguna, el panel se aparta y luego vuelve.
+// The open /btw questions. Claude Code docks them in the panel's place, as tabs of it and with a
+// different width: while there is any, the panel steps aside and then comes back.
 const SIDE_CHAT = /^btw-\d+$/
 const sideChats = new Set<string>()
-// Las ya cerradas. /btw solo las oculta, y con la siguiente pregunta las volvería a abrir todas.
+// Those already closed. /btw only hides them, and would reopen them all with the next question.
 const closedChats = new Set<string>()
 let isPanelDue = false
-// Entre cerrar una pregunta y abrir la que la sustituye, el panel no debe asomar.
+// Between closing a question and opening its replacement, the panel must not show up.
 let isReplacing = false
-// Claude Code guarda como mucho 8 preguntas; una sin leer lo está hasta que se dibuja.
+// Claude Code keeps at most 8 questions; an unread one stays unread until it is drawn.
 const CLOSE_TRIES = 8
 const READ_WAIT_MS = 120
 let wasPinned = false
-// Ancho de la terminal al escribir /btw: el motor solo lo da en ese momento.
+// Terminal width when /btw is typed: the engine only gives it at that moment.
 let terminal = 0
-// Lo mismo, para lo que se dibuja junto a la caja de texto y debajo.
+// The same, for what is drawn beside and below the text box.
 const sideChat = atom({ plugin: 'cedalion', key: 'sideChat' } as const, NO_CHAT, { shape: 'chat-3' })
 
 async function openPane($: EngineInterface, name: string): Promise<{ isPlaced: boolean }> {
@@ -161,10 +161,10 @@ async function setPanelAside($: EngineInterface, id: string): Promise<void> {
   const isFirst = sideChats.size === 0
   sideChats.add(id)
   if (!isFirst || isReplacing) return
-  // También si espera sin dibujarse por falta de sitio: aparecería al ensanchar la ventana.
+  // Also if it is waiting undrawn for lack of room: it would show up when the window is widened.
   isPanelDue = (await $.ui.panes()).some(pane => pane.id === PANE)
   if (!isPanelDue) return
-  // Cerrarlo borra que estaba fijado en una ventana estrecha.
+  // Closing it erases that it was pinned in a narrow window.
   wasPinned = await read($, isPinned)
   await $.ui.close({ id: PANE })
 }
@@ -185,8 +185,8 @@ async function restorePanel($: EngineInterface, name: string): Promise<void> {
 }
 
 /**
- * Al instalar el mod, Claude Code solo coloca el panel por su cuenta en terminales de 144 columnas
- * o más; en las demás se abre con el primer mensaje. Después manda lo que haga la persona.
+ * When the mod is first installed, Claude Code only places the panel by itself in terminals of 144
+ * columns or more; in the rest it opens with the first message. After that, the person decides.
  */
 export async function openFirstPane($: EngineInterface, name: string, isStart: boolean): Promise<void> {
   const isKnown = (await $.store.get('panelShown')) === true
@@ -200,7 +200,7 @@ async function refreshServers($: EngineInterface): Promise<void> {
   await update($, mcp, () => mcpSummary(tools.map(tool => tool.name)))
 }
 
-/** Los servidores se conectan poco a poco al abrir la sesión. */
+/** Servers connect little by little when the session opens. */
 async function followServers($: EngineInterface): Promise<void> {
   for (const wait of SERVER_WAITS_MS) {
     await $.clock.sleep(wait)
@@ -208,7 +208,7 @@ async function followServers($: EngineInterface): Promise<void> {
   }
 }
 
-/** Abre una lista y cierra la otra; si ya estaba abierta, la cierra. Se recuerda entre sesiones. */
+/** Opens one list and closes the other; closes it if it was open. Remembered between sessions. */
 async function toggleSection($: EngineInterface, name: Section): Promise<void> {
   const chosen = (await read($, section)) === name ? 'none' : name
   await update($, section, () => chosen)
@@ -221,8 +221,8 @@ async function restoreSection($: EngineInterface): Promise<void> {
 }
 
 /**
- * Un mod no puede elegir un tema personalizado, pero sí abrir el selector: lo hace una sola vez,
- * al estrenar el mod, si no está puesto el suyo.
+ * A mod can't choose a custom theme, but it can open the picker: it does so only once, the first time
+ * the mod runs, if its theme isn't set.
  */
 async function offerTheme($: EngineInterface): Promise<void> {
   const theme = (await $.config.list()).find(row => row.key === 'theme')
@@ -233,7 +233,7 @@ async function offerTheme($: EngineInterface): Promise<void> {
   await $.command.run({ command: 'theme' })
 }
 
-/** Cuenta las sesiones: la bienvenida solo sugiere el tema en las primeras. */
+/** Counts sessions: the welcome screen only suggests the theme in the first few. */
 async function countSession($: EngineInterface): Promise<void> {
   const seen = Number((await $.store.get('sessions')) ?? 0)
   if (seen <= HINTED_SESSIONS) await $.store.set('sessions', seen + 1)
@@ -264,14 +264,14 @@ export function registerSidebar(on: On, texts: Texts): void {
     return next(e)
   })
 
-  // /resume, /clear y similares cambian de conversación sin repetir `session.start`.
+  // /resume, /clear and the like switch conversations without repeating `session.start`.
   on('session.load', async ($, e, next) => {
     const loaded = await next(e)
     if (loaded.skip !== undefined) return loaded
     closedChats.clear()
     await update($, title, () => '')
     await update($, firstMessage, () => '')
-    // Otra conversación tiene otros mensajes.
+    // Another conversation has other messages.
     await $.ui.close({ id: TIMELINE }).catch(() => undefined)
     void refreshTitle($)
     return loaded
@@ -312,7 +312,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     return renamed
   })
 
-  // Al cerrar /mcp puede haber servidores nuevos o recién autenticados.
+  // When /mcp closes there may be new or newly authenticated servers.
   on('command.run', { command: 'mcp' }, async ($, e, next) => {
     const done = await next(e)
     void refreshServers($).catch(() => undefined)
@@ -321,12 +321,12 @@ export function registerSidebar(on: On, texts: Texts): void {
 
   on('ui.open', async ($, e, next) => {
     if (!SIDE_CHAT.test(e.id)) return next(e)
-    // Al final enfoca la que toca (la pregunta nueva, o la última con /btw a secas): solo vuelve esa.
+    // It ends by focusing the right one (the new question, or the last with bare /btw): only that one returns.
     if (closedChats.has(e.id) && !e.focus) return { value: { isPlaced: false, reason: 'closed' } }
     closedChats.delete(e.id)
     await setPanelAside($, e.id).catch(() => undefined)
-    // El ancho del panel: así su pie cabe debajo de /btw en las mismas ventanas, también si luego se
-    // estrechan, porque a un panel ajeno ya abierto no se le puede cambiar. 0 si nunca se acopla.
+    // The panel's width: that way its footer fits below /btw in the same windows, also if they are
+    // narrowed later, because another plugin's open panel can't be resized. 0 if it never docks.
     const asked = terminal > 0 ? PANE_COLUMNS : 0
     if (asked > 0) await update($, sideChat, () => ({ terminal, asked, isPanelDue }))
     const opened = await next(asked > 0 ? { ...e, columns: asked } : e)
@@ -337,12 +337,12 @@ export function registerSidebar(on: On, texts: Texts): void {
   on('command.run', { command: 'btw' }, async ($, e, next) => {
     terminal = e.presentation.isFullscreen ? e.presentation.columns : 0
     if (sideChats.size === 0) return next(e)
-    // Con una abierta, la nueva saldría en otra pestaña: `/btw` a secas cierra antes la que hay.
+    // With one open, the new one would go to another tab: a bare `/btw` closes the current one first.
     const isQuestion = e.args.trim() !== ''
     isReplacing = isQuestion
     try {
       let closed = await next({ ...e, args: '' })
-      // Si otra terminó de responder oculta, `/btw` a secas la enseña en vez de cerrar: se insiste.
+      // If another finished replying while hidden, a bare `/btw` shows it instead of closing: try again.
       for (let tries = 1; sideChats.size > 0 && tries < CLOSE_TRIES; tries += 1) {
         await $.clock.sleep(READ_WAIT_MS)
         closed = await next({ ...e, args: '' })
@@ -426,7 +426,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     void refreshServers($).catch(() => undefined)
     void refreshLimit($, true).catch(() => undefined)
     await update($, ticks, n => n + 1)
-    // El título automático puede guardarse un poco después del primer turno.
+    // The automatic title may be saved a little after the first turn.
     void refreshTitle($).then(async isFound => {
       if (isFound) return
       await $.clock.sleep(TITLE_RETRY_MS)
@@ -451,7 +451,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     if (isDocked === true) {
       await update($, isPinned, () => false)
     } else if (isDocked === false && !(await read($, isPinned))) {
-      // Ya no cabe al lado y el motor lo pasó encima de la caja de texto: se oculta.
+      // It no longer fits beside the chat and the engine moved it above the text box: hide it.
       await $.ui.close({ id: PANE })
       await update($, isAutoHidden, () => true)
     }
@@ -479,7 +479,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     return closed
   })
 
-  // Continúa el panel junto a la caja de texto, hasta el borde inferior.
+  // Continues the panel beside the text box, down to the bottom edge.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     const chat = await read($, sideChat)
     const width = chat.asked > 0
@@ -497,7 +497,7 @@ export function registerSidebar(on: On, texts: Texts): void {
 
     return (
       <Box height={FOOT_ROWS} width={width + 1}>
-        {/* Solo se ve el borde izquierdo: así usa el mismo trazo atenuado que el panel. */}
+        {/* Only the left border is visible: that way it uses the same dimmed stroke as the panel. */}
         <Box width={1} height={FOOT_ROWS} flexShrink={0} overflow="hidden" backgroundColor={COLORS.pane}>
           <Box
             width={4}
@@ -564,7 +564,7 @@ export function registerSidebar(on: On, texts: Texts): void {
     const freeRows = e.props.scroll.bodyRows - HEAD_ROWS
       - block(limits.length) - block(shownTodos.length) - (copies.length > 0 ? 2 : 0)
     const listRows = opened === 'git' ? copies.length * 2 : servers.active.length + (servers.signedOut > 0 ? 1 : 0)
-    // La zona con desplazamiento ocupa todo el alto libre: solo se usa si la lista no cabe.
+    // The scrolling area takes all the free height: only used if the list doesn't fit.
     const isScrolled = !isInline && listRows > freeRows && freeRows >= LEAST_LIST_ROWS
     const overflowY = isScrolled ? 'scroll' : undefined
 
@@ -645,7 +645,7 @@ export function registerSidebar(on: On, texts: Texts): void {
           </Box>
         ) : null}
 
-        {/* El margen derecho de cada lista es para la barra que el motor dibuja al pasar el ratón. */}
+        {/* The right margin of each list is for the bar the engine draws on hover. */}
         {copies.length > 0 ? (
           <Box flexDirection="column">
             {heading('git', 'Git', copies.length)}

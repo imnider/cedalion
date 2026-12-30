@@ -1,20 +1,20 @@
 # cedalion
 
-Mod de Claude Code que cambia solo lo que se ve en la terminal. El repositorio es público.
+A Claude Code mod that only changes what you see in the terminal. The repository is public.
 
-## Antes de dar un cambio por bueno
-1. `claude plugin test .` y `claude plugin validate .` sin errores.
-2. Revisión de tipos con `npx -p typescript tsc -p .` (los tipos aparecen tras abrir `claude --plugin-dir .` una vez).
-3. Una captura real con `tools/capture.py`: las pruebas no detectan fallos visuales.
+## Before calling a change done
+1. `claude plugin test .` and `claude plugin validate .` without errors.
+2. Type check with `npx -p typescript tsc -p .` (the types appear after opening `claude --plugin-dir .` once).
+3. A real capture with `tools/capture.py`: the tests don't catch visual glitches.
 
-## Reglas
-- Todo texto visible va en `hooks/texts.ts`, en inglés y en español.
-- El inglés es el idioma por defecto. `README.md` y `README.es.md` dicen lo mismo: se cambian juntos.
-- Los comentarios del código y `docs/development.md` van en español.
-- Cada versión sube `version` en `.claude-plugin/plugin.json` y se anota en `CHANGELOG.md`.
-- Nada de datos personales ni de empresas: ni rutas, ni ramas, ni correos, ni cifras de uso. Las capturas públicas se hacen con `EJEMPLO=1` y una carpeta de ejemplo.
-- «Claude» y «OpenCode» son marcas de otros: no van en el nombre, el tema ni los comandos.
-- El mod no escribe en los ajustes de la persona. Si Claude Code rechaza algo, se busca otra vía oficial; solo `install.ps1`, que ejecuta la persona, toca `settings.json`.
+## Rules
+- All visible text goes in `hooks/texts.ts`, in English and Spanish.
+- English is the default language. `README.md` and `README.es.md` say the same thing: change them together.
+- Code comments, test names, commits and `docs/development.md` are in English.
+- Every version bumps `version` in `.claude-plugin/plugin.json`, is noted in `CHANGELOG.md` and gets a `vX.Y.Z` tag and a GitHub release.
+- No personal or company data: no paths, branches, emails or usage figures. Public captures are made with `EXAMPLE=1` and a sample folder.
+- "Claude" and "OpenCode" are other people's trademarks: they don't go in the name, the theme or the commands.
+- The mod doesn't write to the person's settings. If Claude Code rejects something, look for another official way; only `install.ps1`, which the person runs, touches `settings.json`.
 
-## Antes de insistir
-`docs/development.md` tiene los límites de Claude Code ya comprobados. No repetir esos intentos salvo con una versión nueva.
+## Before trying again
+`docs/development.md` lists the Claude Code limits already verified. Don't repeat those attempts unless there is a new version.

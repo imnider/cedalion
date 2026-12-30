@@ -5,7 +5,7 @@ import { frameAt, LOOP_TICKS, stillFrame } from './stage'
 const TICK_MS = 100
 const FACE = '#1e1e1e'
 
-/** La mascota de la bienvenida; quieta si la persona pidió menos movimiento. */
+/** The welcome screen's mascot; still if the person asked for reduced motion. */
 const Mascot: ClientModule<{ greeting: string }, number> = ({ greeting }, surface) => {
   const { Box, Text } = surface.elements
 

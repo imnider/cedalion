@@ -3,7 +3,7 @@ import type { ClientModule } from 'claude-code'
 const CELLS = 8
 const LAST = CELLS - 1
 
-/** Barrido de cuadros que va y vuelve, como el indicador de OpenCode. */
+/** Sweep of squares that goes back and forth, like OpenCode's indicator. */
 const Pulse: ClientModule<null, number> = (_props, surface) => {
   const { Text } = surface.elements
 

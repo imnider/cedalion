@@ -1,12 +1,12 @@
-"""Lámina con los cuadros de la mascota (antes: node mascot.mjs).
+"""Sheet with the mascot frames (run node mascot.mjs first).
 
-  python mascot.py [cuadro,cuadro,...]     sin lista, uno de cada siete
-  python mascot.py gif                     la rutina completa, animada
+  python mascot.py [frame,frame,...]       without a list, one in seven
+  python mascot.py gif                     the whole routine, animated
 """
 import json,os,sys
-SALIDA=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out')
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out')
 from PIL import Image,ImageDraw,ImageFont
-F=json.load(open(os.path.join(SALIDA,'mascot.json'),encoding='utf-8')); f=ImageFont.truetype('C:/Windows/Fonts/CascadiaMono.ttf',16); sym=ImageFont.truetype('C:/Windows/Fonts/seguisym.ttf',13)
+F=json.load(open(os.path.join(OUT,'mascot.json'),encoding='utf-8')); f=ImageFont.truetype('C:/Windows/Fonts/CascadiaMono.ttf',16); sym=ImageFont.truetype('C:/Windows/Fonts/seguisym.ttf',13)
 B=' ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█'; w,h=9,19
 def img(fr):
     im=Image.new('RGB',(37*w,5*h),'#0c0c0c'); d=ImageDraw.Draw(im)
@@ -24,11 +24,11 @@ def img(fr):
                 x+=1
     return im
 if sys.argv[1:]==['gif']:
-    cuadros=[img(c).resize((37*w*2,5*h*2),Image.NEAREST).quantize(16) for c in F]
-    cuadros[0].save(os.path.join(SALIDA,'mascot.gif'),save_all=True,append_images=cuadros[1:],duration=100,loop=0,optimize=True)
+    frames=[img(c).resize((37*w*2,5*h*2),Image.NEAREST).quantize(16) for c in F]
+    frames[0].save(os.path.join(OUT,'mascot.gif'),save_all=True,append_images=frames[1:],duration=100,loop=0,optimize=True)
     sys.exit()
 ids=[int(a) for a in sys.argv[1].split(',')] if len(sys.argv)>1 else range(0,len(F),7)
 C=4; ims=[(i,img(F[i])) for i in ids]; R=-(-len(ims)//C); o=Image.new('RGB',(C*(37*w+6),R*(5*h+6)),'#444')
 d=ImageDraw.Draw(o)
 for k,(i,m) in enumerate(ims): p=(k%C*(37*w+6),k//C*(5*h+6)); o.paste(m,p); d.text((p[0]+3,p[1]+2),str(i),fill='#777')
-o.save(os.path.join(SALIDA,'mascot.png'))
+o.save(os.path.join(OUT,'mascot.png'))

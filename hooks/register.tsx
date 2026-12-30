@@ -34,7 +34,7 @@ export const register: Register = (on, options) => {
     const { Box, Client, Text } = $.ui.resolve(e)
     const { model, cwd, agent } = e.props
     const columns = e.viewport?.columns ?? 80
-    // En pantalla completa el inicio baja hacia el centro, como en OpenCode.
+    // In full screen the welcome moves down towards the center, as in OpenCode.
     const top = e.viewport?.isFullscreen
       ? Math.max(1, Math.min(7, Math.floor((e.viewport.rows - 28) / 2)))
       : 1
@@ -86,7 +86,7 @@ export const register: Register = (on, options) => {
     )
   })
 
-  // Con `turnId`, el mensaje se envió con una respuesta en marcha: queda en cola.
+  // With `turnId`, the message was sent while a reply was in progress: it is queued.
   on('prompt.submit', async ($, e, next) => {
     await openFirstPane($, texts.session, false).catch(() => undefined)
     const text = e.text.trim()
@@ -98,7 +98,7 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // La cola se entrega justo antes de cada petición de la conversación principal.
+  // The queue is delivered right before each request of the main conversation.
   on('turn.step', async function* ($, e, next) {
     if (e.agentId === undefined) {
       const before = await read($, pending)
@@ -172,7 +172,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'ToolGroup' }, async ($, e, next) => {
     const { calls, isActive, isExpanded, isCallsOnly } = e.props
-    // Un grupo con errores o en curso no es `isCallsOnly`, pero sus filas se leen igual.
+    // A group with errors or in progress isn't `isCallsOnly`, but its rows read the same.
     const isOurs = isCallsOnly || isActive || calls.some(call => call.isErrored)
     if (e.surface !== 'terminal' || isExpanded || !isOurs) return next(e)
 
@@ -259,7 +259,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'CommandOutput' }, ($, e, next) => {
     const { text, isErrored } = e.props
-    // Con secuencias de color (/context, por ejemplo) la dibuja mejor el motor.
+    // With color sequences (/context, for example) the engine draws it better.
     const hasControls = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text)
     if (e.surface !== 'terminal' || isErrored || hasControls || !text.trim()) return next(e)
 

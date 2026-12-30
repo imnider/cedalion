@@ -1,69 +1,74 @@
-# Desarrollo
+# Development
 
-Notas para quien quiera cambiar el mod. Las reglas de trabajo están en [CLAUDE.md](../CLAUDE.md).
+Notes for anyone who wants to change the mod. The working rules are in [CLAUDE.md](../CLAUDE.md).
 
-## Estructura
+## Structure
 
-| Ruta | Contenido |
+| Path | Contents |
 |---|---|
-| `.claude-plugin/plugin.json` | Nombre, versión y opción de idioma. |
-| `.claude-plugin/marketplace.json` | Permite instalar el mod directamente desde el repositorio. |
-| `hooks/register.tsx` | Punto de entrada: bienvenida, mensajes, herramientas y duración de cada turno. |
-| `hooks/sidebar.tsx` | Panel lateral, comandos y datos que muestra (Git, MCP, contexto). |
-| `hooks/prompt.tsx` | Zona de escritura y líneas de debajo. |
-| `hooks/stage.ts`, `mascot.tsx` | Rutina de la mascota y su reloj. |
-| `hooks/queue.ts` | Mensajes en cola. |
+| `.claude-plugin/plugin.json` | Name, version and language option. |
+| `.claude-plugin/marketplace.json` | Lets you install the mod straight from the repository. |
+| `hooks/register.tsx` | Entry point: welcome screen, messages, tools and duration of each turn. |
+| `hooks/sidebar.tsx` | Side panel, commands and the data it shows (Git, MCP, context). |
+| `hooks/prompt.tsx` | Prompt area and the lines below it. |
+| `hooks/stage.ts`, `mascot.tsx` | The mascot's routine and its clock. |
+| `hooks/queue.ts` | Queued messages. |
 | `hooks/agents.ts` | `/subagents`. |
-| `hooks/timeline.tsx` | `/timeline`: lista de mensajes y salto a cada uno. |
-| `hooks/heading.tsx` | Encabezados de Git y MCP, que se abren al pulsar. |
-| `hooks/gauge.tsx`, `ruler.tsx`, `pulse.tsx` | Medidores de ancho y animación de espera. |
-| `hooks/look.ts`, `texts.ts`, `tools.ts` | Colores y logo, textos en los dos idiomas y funciones sin efectos. |
-| `themes/cedalion.json` | Tema de la terminal. |
-| `types/index.d.ts` | Valores que el mod guarda durante la sesión. |
-| `tests/` | Pruebas. |
-| `tools/` | Capturas de una sesión real y lámina de la mascota. |
+| `hooks/timeline.tsx` | `/timeline`: list of messages and jump to each one. |
+| `hooks/heading.tsx` | Git and MCP headings, which open when clicked. |
+| `hooks/gauge.tsx`, `ruler.tsx`, `pulse.tsx` | Width gauges and waiting animation. |
+| `hooks/look.ts`, `texts.ts`, `tools.ts` | Colors and logo, texts in both languages and side-effect-free functions. |
+| `themes/cedalion.json` | Terminal theme. |
+| `types/index.d.ts` | Values the mod keeps during the session. |
+| `tests/` | Tests. |
+| `tools/` | Captures of a real session and mascot sheet. |
 
-## Probar un cambio
+## Trying a change
 
 ```
-claude --plugin-dir .        # sesión con el mod de esta carpeta, sin instalarlo
-claude plugin test .         # pruebas
-claude plugin validate .     # lo que Claude Code rechazaría
+claude --plugin-dir .        # session with this folder's mod, without installing it
+claude plugin test .         # tests
+claude plugin validate .     # what Claude Code would reject
 ```
 
-La primera vez que se carga con `--plugin-dir`, Claude Code escribe los tipos de su API en `.claude-plugin/types/` (ignorado por Git). Con ellos se pueden revisar los tipos: `npx -p typescript tsc -p .`
+The first time it is loaded with `--plugin-dir`, Claude Code writes the types of its API to `.claude-plugin/types/` (ignored by Git). With them you can check the types: `npx -p typescript tsc -p .`
 
-Las pruebas no detectan los fallos visuales. Para eso están las herramientas (Windows, Python 3), que abren una sesión en una terminal simulada y guardan cada pantalla en `tools/out`:
+The tests don't catch visual glitches. That is what the tools are for (Windows, Python 3): they open a session in a simulated terminal and save each screen to `tools/out`:
 
 ```
 cd tools
 pip install -r requirements.txt
-python capture.py panel 130 34 clic=MCP rueda=6 size=95
+python capture.py panel 130 34 click=MCP wheel=6 size=95
 node --experimental-strip-types mascot.mjs
 python mascot.py
 ```
 
-`python capture.py` sin argumentos explica los pasos disponibles. Para probar una instalación desde cero, apunta `CLAUDE_CONFIG_DIR` a una carpeta vacía.
+`python capture.py` without arguments explains the available steps. To try an installation from scratch, point `CLAUDE_CONFIG_DIR` to an empty folder.
 
-## Publicar una versión
+## Publishing a version
 
-1. Sube `version` en `.claude-plugin/plugin.json` y anota el cambio en `CHANGELOG.md`.
-2. Pasa las pruebas, la validación y una captura real.
-3. Instala con `./install.ps1` y abre una sesión nueva.
+1. Bump `version` in `.claude-plugin/plugin.json` and note the change in `CHANGELOG.md`.
+2. Pass the tests, the validation and a real capture.
+3. Install with `./install.ps1` and open a new session.
+4. Once it is on `main`, tag the commit (`git tag -a v1.2.3 -m "cedalion 1.2.3"`, `git push origin v1.2.3`) and create the GitHub release with the `CHANGELOG.md` notes.
 
-## Límites de Claude Code
+## Claude Code limits
 
-Comprobados con la 2.1.355. Conviene repetir la prueba solo con una versión nueva.
+Verified with 2.1.355. Only worth testing again with a new version.
 
-- **Tema:** un mod no puede elegir un tema personalizado. `$.config.set`, `/config`, `/theme nombre` y un `settings.json` dentro del plugin lo rechazan o lo ignoran. Por eso el mod abre `/theme` una vez y existe `install.ps1`.
-- **Línea del panel:** la dibuja Claude Code y no se puede tapar entera. Al pasar el cursor usa el color `suggestion` sin atenuar; con `#666666` se ve igual que en reposo si el texto por defecto de la terminal es `#cccccc`.
-- **Aviso «Update installed»:** se dibuja encima de la caja de texto y no se puede mover ni ocultar.
-- **Desplazamiento:** solo se admite una zona por panel, por eso se abre una lista a la vez.
-- **Ancho del panel:** sin que la persona lo pida, se coloca desde 144 columnas, o desde 110 si ya lo abrió antes.
-- **Modo:** Claude Code no informa qué modo está activo; se deduce del ancho de su etiqueta. `--permission-mode dontAsk` se ve como «Auto».
-- **Tope de contexto:** hasta la primera respuesta se informa el del modelo, no el real.
-- **Cola:** la señal fiable de que un mensaje se leyó es `turn.step`. Los comandos `/` no pasan por `prompt.submit` mientras están en cola.
-- **Eventos únicos:** `session.start` y `session.load` solo se pueden registrar una vez por mod; están en `sidebar.tsx`.
-- **Salto a un mensaje:** `$.ui.scroll` a una fila solo funciona al responder a un gesto de la persona (tecla, clic). Con una tecla hay que pedirlo en menos de 50 ms, así que va antes de leer nada: con dos lecturas delante se rechazaba el 18 %. Solo se conocen los mensajes desde la última compactación.
-- **`/btw`** (2.1.358): lo abre un plugin interno con paneles `btw-N`, y Claude Code los acopla a la derecha, como pestañas del nuestro. Un mod no puede pedir que salgan sobre la caja de texto ni usar el `/btw` clásico: `presentation` está fijado, `$.command.run` se rechaza desde `command.run`, y negar `ui.open` deja un error o un aviso. Por eso el panel se aparta. Por debajo de 110 columnas no vuelve solo: ahí solo se coloca un panel pedido por la persona. Un gancho de `ui.open` sí puede cambiarle `columns`: se pide el del panel, para que el pie quede alineado y quepa en las mismas ventanas. Solo al abrirlo: un panel ajeno no se puede cerrar, ocultar ni redimensionar, y `$.command.run` de `/btw` desde un mod no lo alterna (escribe la ayuda del clásico). Su `ui.render` no llega al mod, así que el ancho real se deduce (`chatWidth`), y el de la fila del modo lo da `StatusLine` en `columns`, porque `viewport.columns` no basta. `StatusLine` no admite `Client`. Al cerrar con `/btw`, el plugin interno guarda el chat (máximo 8; después, sigue en el último) y lo reabre con la siguiente pregunta, sin `focus`; el mod responde esas aperturas sin pasarlas. Si hay una abierta, el gancho de `command.run` pasa antes `/btw` a secas (`next` admite dos llamadas) para que se cierre. Solo la ✕ o Ctrl+X X lo borran. Quien prefiera el `/btw` clásico puede apagar `cc-plugin-btw@builtin` en `enabledPlugins`.
-- **Título automático:** no se genera para mensajes muy cortos («Hola», «Di: hola»); llega con el primer mensaje más largo. Mientras tanto, el panel muestra el primer mensaje.
+- **Theme:** a mod can't choose a custom theme. `$.config.set`, `/config`, `/theme name` and a `settings.json` inside the plugin reject or ignore it. That is why the mod opens `/theme` once and `install.ps1` exists.
+- **Panel line:** Claude Code draws it and it can't be fully covered. On hover it uses the `suggestion` color undimmed; with `#666666` it looks the same as at rest if the terminal's default text is `#cccccc`.
+- **"Update installed" notice:** it is drawn above the text box and can't be moved or hidden.
+- **Scrolling:** only one area per panel is allowed, which is why one list opens at a time.
+- **Panel width:** unless the person asks for it, it is placed from 144 columns up, or from 110 if they have opened it before.
+- **Mode:** Claude Code doesn't report which mode is active; it is inferred from the width of its label. `--permission-mode dontAsk` shows as "Auto".
+- **Context limit:** until the first reply the model's limit is reported, not the real one.
+- **Queue:** the reliable sign that a message was read is `turn.step`. `/` commands don't go through `prompt.submit` while queued.
+- **Single events:** `session.start` and `session.load` can only be registered once per mod; they are in `sidebar.tsx`.
+- **Jumping to a message:** `$.ui.scroll` to a row only works in response to the person's gesture (key, click). With a key it must be requested within 50 ms, so it goes before reading anything: with two reads in front, 18% were rejected. Only messages since the last compaction are known.
+- **`/btw`** (2.1.358):
+  - **Where it opens:** an internal plugin opens it with `btw-N` panels, and Claude Code docks them on the right, as tabs of ours. A mod can't ask for them above the text box or use the classic `/btw`: `presentation` is fixed, `$.command.run` is rejected from `command.run`, and denying `ui.open` leaves an error or a notice. That is why the panel steps aside. Below 110 columns it doesn't come back by itself: there, only a panel the person asked for is placed.
+  - **Width:** a `ui.open` hook can change its `columns`: we ask for the panel's, so that the footer lines up and fits in the same windows. Only when it opens: another plugin's panel can't be closed, hidden or resized, and `$.command.run` of `/btw` from a mod doesn't toggle it (it prints the classic one's help). Its `ui.render` doesn't reach the mod, so the real width is inferred (`chatWidth`), and the mode row's comes from `StatusLine` in `columns`, because `viewport.columns` isn't enough. `StatusLine` doesn't accept `Client`.
+  - **Closing and replacing:** when closed with `/btw`, the internal plugin keeps the chat (8 at most; after that, it continues in the last one) and reopens it with the next question, without `focus`; the mod answers those openings without passing them on. If one is open, the `command.run` hook first passes a bare `/btw` (`next` allows several calls) so that it closes. Only the ✕ or Ctrl+X X delete it.
+  - **Classic version:** anyone who prefers the classic `/btw` can turn off `cc-plugin-btw@builtin` in `enabledPlugins`.
+- **Automatic title:** it isn't generated for very short messages ("Hi", "Say: hi"); it arrives with the first longer message. Meanwhile, the panel shows the first message.

@@ -2,7 +2,7 @@ import type { Entry, Footer, McpSummary, SideChat } from '../types'
 
 type Call = { tool: string; input: unknown }
 
-/** Tiempo que falta para una fecha: `3h 18m`, `2d 5h`; vacío si ya pasó. */
+/** Time left until a date: `3h 18m`, `2d 5h`; empty if it has passed. */
 export function until(iso: string | undefined, now: number): string {
   const minutes = iso ? Math.floor((Date.parse(iso) - now) / 60000) : 0
   if (!(minutes > 0)) return ''
@@ -22,7 +22,7 @@ function field(input: unknown, name: string): string {
 const quoted = (text: string) => (text ? ` "${text}"` : '')
 const spaced = (text: string) => (text ? ` ${text}` : '')
 
-/** Icono y texto de una llamada; null si conviene la fila propia del motor. */
+/** Icon and text of a call; null if the engine's own row is the better choice. */
 export function describe({ tool, input }: Call): { icon: string; label: string } | null {
   const get = (name: string) => field(input, name)
   const path = get('path') ? ` in ${get('path')}` : ''
@@ -66,13 +66,13 @@ export function duration(ms: number): string {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`
 }
 
-/** Quita la carpeta de trabajo de las rutas para que la fila quede corta. */
+/** Strips the working folder from paths to keep the row short. */
 export function relative(label: string, cwd: string): string {
   if (!cwd) return label
   return label.replaceAll(`${cwd}\\`, '').replaceAll(`${cwd}/`, '')
 }
 
-/** Salida de un comando sin secuencias de escape; null si la dibuja mejor el motor. */
+/** A command's output without escape sequences; null if the engine draws it better. */
 export function shellOutput(output: unknown): string[] | null {
   if (typeof output !== 'object' || output === null) return null
   const { stdout, stderr, isImage, interrupted, backgroundTaskId } = output as Record<string, unknown>
@@ -88,7 +88,7 @@ export function shellOutput(output: unknown): string[] | null {
     .split('\n')
 }
 
-/** Diff unificado de una edición, o el inicio de un archivo nuevo; null si no se puede leer. */
+/** Unified diff of an edit, or the start of a new file; null if it can't be read. */
 export function editView(
   output: unknown,
   rows: number,
@@ -121,11 +121,11 @@ export function editView(
       ].join('\n'),
     )
     .join('\n')
-  // Un diff cortado a la mitad no se puede interpretar: los enormes quedan al motor.
+  // A diff cut in half can't be parsed: huge ones are left to the engine.
   return source.length > 20000 ? null : { path: filePath, source, isDiff: true, hidden: 0 }
 }
 
-/** Último título guardado en la transcripción; el puesto con /rename gana al automático. */
+/** Last title saved in the transcript; one set with /rename beats the automatic one. */
 export function titleIn(transcript: string): string | null {
   let custom: string | null = null
   let auto: string | null = null
@@ -136,7 +136,7 @@ export function titleIn(transcript: string): string | null {
       if (typeof row.customTitle === 'string') custom = oneLine(row.customTitle) || null
       if (typeof row.aiTitle === 'string') auto = oneLine(row.aiTitle) || null
     } catch {
-      // Línea a medio escribir: la siguiente lectura la recoge.
+      // Half-written line: the next read picks it up.
     }
   }
   return custom ?? auto
@@ -144,20 +144,20 @@ export function titleIn(transcript: string): string | null {
 
 const PROVISIONAL_COLUMNS = 60
 
-/** Un mensaje como título provisional; vacío si es un comando o texto que añade el motor. */
+/** A message as a provisional title; empty if it is a command or text added by the engine. */
 export function provisionalTitle(message: string): string {
   const text = oneLine(message)
   return /^[/<]/.test(text) ? '' : cut(text, PROVISIONAL_COLUMNS)
 }
 
-/** Líneas de salida de una llamada de terminal agrupada, con o sin error. */
+/** Output lines of a grouped terminal call, with or without an error. */
 export function callOutput(call: Call & { output?: unknown }): string[] {
   if (call.tool !== 'Bash' && call.tool !== 'PowerShell') return []
   const output = typeof call.output === 'string' ? { stdout: call.output } : call.output
   return (shellOutput(output) ?? []).filter(line => line.trim() !== '')
 }
 
-/** `claude-haiku-5-5` pasa a `Haiku 5.5`; un nombre con otra forma queda igual. */
+/** `claude-haiku-5-5` becomes `Haiku 5.5`; a name in any other form stays as is. */
 export function modelName(id: string): string {
   const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?=$|[-[])/.exec(id)
   if (!match?.[1]) return id
@@ -165,7 +165,7 @@ export function modelName(id: string): string {
   return `${family.charAt(0).toUpperCase()}${family.slice(1)} ${major}${minor ? `.${minor}` : ''}`
 }
 
-/** Tramos del borrador que son un comando `/…` inicial o una mención `@…`. */
+/** Ranges of the draft that are a leading `/…` command or an `@…` mention. */
 export function mentions(text: string): { start: number; end: number }[] {
   const command = /^\/[\w:-]+/.exec(text)
   const files = [...text.matchAll(/(^|\s)(@\S+)/g)].map(match => {
@@ -175,20 +175,20 @@ export function mentions(text: string): { start: number; end: number }[] {
   return [...(command ? [{ start: 0, end: command[0].length }] : []), ...files]
 }
 
-/** Elige siempre el mismo elemento para la misma semilla. */
+/** Always picks the same item for the same seed. */
 export function pick<T>(list: readonly T[], seed: string): T | undefined {
   const sum = [...seed].reduce((total, letter) => total + letter.charCodeAt(0), 0)
   return list[sum % list.length]
 }
 
-/** Ruta con la carpeta personal como `~`. */
+/** Path with the home folder as `~`. */
 export function tilde(path: string, home: string | undefined): string {
   if (!home || !path.toLowerCase().startsWith(home.toLowerCase())) return path
   const rest = path.slice(home.length)
   return rest === '' || /^[\\/]/.test(rest) ? `~${rest}` : path
 }
 
-/** Partes de la línea de ayuda que se conservan; el motor ya dibuja el modo delante. */
+/** Parts of the hint line that are kept; the engine already draws the mode in front. */
 export function hintParts(hint: string): string[] {
   return hint
     .split(' · ')
@@ -196,7 +196,7 @@ export function hintParts(hint: string): string[] {
     .filter(part => part !== '' && part !== 'esc to interrupt' && part !== '← for agents' && part !== '(shift+tab to cycle)')
 }
 
-/** Carpeta y rama como las escribe OpenCode: `~\proyecto:main`. */
+/** Folder and branch the way OpenCode writes them: `~\project:main`. */
 export function place(root: string, home: string | undefined, branch: string): string {
   return branch ? `${tilde(root, home)}:${branch}` : tilde(root, home)
 }
@@ -210,15 +210,15 @@ const MODES: readonly Mode[] = [
   { id: 'acceptEdits', label: 'Accept', pill: '⏵⏵ accept edits on · ' },
 ]
 
-/** Columnas de la fila bajo la caja de texto, sin sus márgenes. */
+/** Columns of the row below the text box, without its margins. */
 export const footerColumns = (columns: number, isDocked: boolean): number => columns - (isDocked ? 5 : 4)
 
 export const NO_CHAT: SideChat = { terminal: 0, asked: 0, isPanelDue: false }
 
 /**
- * Ancho real de /btw, o 0 si no se sabe. `beside` son las columnas que deja a la conversación. La
- * persona pudo arrastrar el panel (la terminal mide igual) o cambiar la ventana (el panel mide
- * igual): vale lo que encaje con `room`, un tercio de la terminal de ahora.
+ * Real width of /btw, or 0 if unknown. `beside` is the columns it leaves to the conversation. The
+ * person may have dragged the panel (the terminal is as wide as before) or resized the window (the
+ * panel is as wide as before): whichever fits `room`, a third of the current terminal, is right.
  */
 export function chatWidth({ terminal, asked }: Pick<SideChat, 'terminal' | 'asked'>, beside: number, room: number): number {
   if (Math.floor(terminal / 3) === room) return Math.max(0, terminal - beside - 1)
@@ -226,8 +226,8 @@ export function chatWidth({ terminal, asked }: Pick<SideChat, 'terminal' | 'aske
 }
 
 /**
- * Columnas de la fila bajo la caja de texto con /btw abierto; 0 si no se sabe. Vale lo que informó
- * la línea de estado con este mismo ancho; hasta que llega, lo que mide si nada cambió al abrirlo.
+ * Columns of the row below the text box with /btw open; 0 if unknown. What the status line reported
+ * at this same width is right; until it arrives, the width if nothing changed when opening it.
  */
 export function chatRow({ terminal, asked }: Pick<SideChat, 'terminal' | 'asked'>, footer: Footer, beside: number): number {
   if (footer.beside === beside) return footer.row
@@ -237,14 +237,14 @@ export function chatRow({ terminal, asked }: Pick<SideChat, 'terminal' | 'asked'
 const SHORTEST_PILL = Math.min(...MODES.map(mode => mode.pill.length))
 
 /**
- * Lo que pide la línea del mod: la fila menos la etiqueta más corta. Así las etiquetas más
- * largas le quitan columnas, y por las que le quedan se sabe cuál es.
+ * What the mod's line asks for: the row minus the shortest label. That way longer labels take
+ * columns from it, and the ones it has left tell which label it is.
  */
 export const reserved = (row: number): number => Math.max(1, row - SHORTEST_PILL)
 
 /**
- * El modo cuya etiqueta deja libres `free` de las `row` columnas. Al faltar sitio, el motor
- * reparte el recorte según el ancho de cada parte. Null si no encaja ninguno o si encajan varios.
+ * The mode whose label leaves `free` of the `row` columns. When space runs out, the engine splits the
+ * cut according to the width of each part. Null if none fits or if several do.
  */
 export function modeByFree(row: number, free: number): Mode | null {
   if (free <= 0) return null
@@ -256,11 +256,11 @@ export function modeByFree(row: number, free: number): Mode | null {
   return fits.length === 1 ? (fits[0] ?? null) : null
 }
 
-// Los trae Claude Code por su cuenta; no son servidores que la persona haya configurado.
+// Claude Code brings these itself; they aren't servers the person configured.
 const BUILT_IN_SERVERS = new Set(['claude-artifacts', 'claude-code-remote', 'plugin-authoring', 'ide'])
 const SIGN_IN_TOOLS = new Set(['authenticate', 'complete_authentication'])
 
-/** Los MCP según sus herramientas: uno que solo ofrece autenticarse está sin iniciar sesión. */
+/** MCP servers by their tools: one that only offers to authenticate is signed out. */
 export function mcpSummary(tools: readonly string[]): McpSummary {
   const isActive = new Map<string, boolean>()
   for (const tool of tools) {
@@ -272,25 +272,25 @@ export function mcpSummary(tools: readonly string[]): McpSummary {
   return { active: active.sort((a, b) => a.localeCompare(b)), signedOut: isActive.size - active.length }
 }
 
-/** `claude_ai_Google_Drive` es «Google Drive»; `plugin_gitlab_gitlab`, «gitlab». */
+/** `claude_ai_Google_Drive` is "Google Drive"; `plugin_gitlab_gitlab`, "gitlab". */
 function serverName(server: string): string {
   return server.replace(/^claude_ai_/, '').replace(/^plugin_[^_]+_/, '').replaceAll('_', ' ')
 }
 
-/** El último tramo de una ruta. */
+/** The last segment of a path. */
 export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
 
-/** `part` sobre `whole` en porcentaje entero, sin pasar de 100. */
+/** `part` over `whole` as a whole percentage, never above 100. */
 export const share = (part: number, whole: number): number =>
   whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0
 
-/** Corta el texto a `width` columnas, con puntos suspensivos si no cabe. */
+/** Cuts the text to `width` columns, with an ellipsis if it doesn't fit. */
 export const cut = (text: string, width: number): string =>
   text.length <= width ? text : `${text.slice(0, Math.max(0, width - 1))}…`
 
 /**
- * La rama en una sola fila de `width` columnas. Si no cabe, se quitan antes las carpetas
- * (`feature/ana/…`), que dicen menos que el final, y luego se corta.
+ * The branch in a single row of `width` columns. If it doesn't fit, the folders (`feature/ana/…`) go
+ * first, since they say less than the end, and then it is cut.
  */
 export function branchLine(branch: string, width: number): string {
   if (branch.length <= width) return branch
@@ -300,7 +300,7 @@ export function branchLine(branch: string, width: number): string {
 
 type Row = { role: string; text: string; uuid?: string; toolResults?: readonly unknown[] }
 
-/** Los mensajes que escribió la persona, sin resultados de herramientas ni avisos del motor. */
+/** The messages the person wrote, without tool results or engine notices. */
 export function promptsIn(messages: readonly Row[]): Entry[] {
   return messages.flatMap(({ role, text, uuid, toolResults }) => {
     const line = oneLine(text)
@@ -311,7 +311,7 @@ export function promptsIn(messages: readonly Row[]): Entry[] {
 
 const PAGE = 10
 
-/** La posición a la que lleva una tecla en una lista de `count`; null si no mueve. */
+/** The position a key leads to in a list of `count`; null if it doesn't move. */
 export function moveBy(key: string, index: number, count: number): number | null {
   const steps: Record<string, number> = {
     up: -1, down: 1, pageup: -PAGE, pagedown: PAGE, home: -count, end: count,
@@ -320,7 +320,7 @@ export function moveBy(key: string, index: number, count: number): number | null
   return step === undefined || count === 0 ? null : Math.max(0, Math.min(count - 1, index + step))
 }
 
-/** El tramo de `rows` filas que deja `index` a la vista, centrado si se puede. */
+/** The span of `rows` rows that keeps `index` in view, centered if possible. */
 export function windowOf(count: number, index: number, rows: number): { start: number; end: number } {
   const size = Math.max(1, Math.min(count, rows))
   const start = Math.max(0, Math.min(count - size, index - Math.floor(size / 2)))
@@ -329,9 +329,9 @@ export function windowOf(count: number, index: number, rows: number): { start: n
 
 export const HINTED_SESSIONS = 3
 
-// El tema que trae el mod y su copia en la carpeta de temas de la persona.
+// The theme that ships with the mod and its copy in the person's themes folder.
 const OWN_THEMES: readonly unknown[] = ['custom:cedalion:cedalion', 'custom:cedalion']
 
-/** Un mod no puede elegir un tema personalizado, así que se sugiere hacerlo con /theme. */
+/** A mod can't choose a custom theme, so we suggest doing it with /theme. */
 export const needsThemeHint = (theme: unknown, sessions: number): boolean =>
   sessions <= HINTED_SESSIONS && !OWN_THEMES.includes(theme)

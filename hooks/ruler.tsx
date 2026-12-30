@@ -1,13 +1,13 @@
 import type { ClientModule } from 'claude-code'
 
-/** `known` es el ancho que el mod tiene guardado; /clear lo borra y hay que repetirlo. */
+/** `known` is the width the mod has stored; /clear erases it and it must be sent again. */
 type Props = { isDocked: boolean; known: number; isPinned: boolean }
 
-/** Fila vacía que avisa al mod el ancho real del panel, también si se arrastra. */
+/** Empty row that tells the mod the panel's real width, also when it is dragged. */
 const Ruler: ClientModule<Props, number> = ({ isDocked, known, isPinned }, surface) => {
   const { Text } = surface.elements
 
-  // El ancho es 0 hasta que la fila se dibuja, así que se revisa con el reloj.
+  // The width is 0 until the row is drawn, so it is checked on the clock.
   if (surface.state === undefined) {
     let last = 0
     surface.setState(0)

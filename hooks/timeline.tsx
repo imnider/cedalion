@@ -10,23 +10,23 @@ export const TIMELINE = 'cedalion-timeline'
 const PANE_COLUMNS = 36
 const LAST_MESSAGES = 4096
 
-// Título, ayuda y sus separaciones.
+// Title, help and the gaps between them.
 const CHROME_ROWS = 4
 const INLINE_LIST_ROWS = 8
 
 const entries = atom({ plugin: 'cedalion', key: 'entries' } as const, [] as Entry[], { shape: 'entries-1' })
 const chosen = atom({ plugin: 'cedalion', key: 'chosen' } as const, 0, { shape: 'chosen-1' })
 
-// Copia de lo guardado: una tecla tiene 50 ms para responder y leerlo antes gastaba parte.
+// Copy of the stored value: a key press has 50 ms to respond, and reading it first used up part of that.
 let list: Entry[] = []
 let index = 0
 
-// Lo que responde el motor si la tecla se atendió fuera de plazo.
+// What the engine answers when the key press was handled too late.
 const TOO_LATE = 'not person-initiated'
 
 /**
- * Lleva la conversación hasta un mensaje y lo marca. El salto va primero, por el plazo; si aun así
- * llega tarde, la marca no se mueve, para que la lista no diga algo distinto de lo que se ve.
+ * Scrolls the conversation to a message and marks it. The jump goes first because of the deadline; if
+ * it is late anyway, the mark stays put, so the list never disagrees with what is on screen.
  */
 async function goTo($: EngineInterface, to: number): Promise<void> {
   const entry = list[to]
@@ -38,7 +38,7 @@ async function goTo($: EngineInterface, to: number): Promise<void> {
   await update($, chosen, () => index)
 }
 
-/** `/timeline`: los mensajes de la persona, para volver a cualquiera de ellos. */
+/** `/timeline`: the person's messages, to go back to any of them. */
 export function registerTimeline(on: On, texts: Texts): void {
   on('command.run', { command: 'timeline' }, async $ => {
     const messages = await $.session.messages({ last: LAST_MESSAGES })
@@ -59,7 +59,7 @@ export function registerTimeline(on: On, texts: Texts): void {
     return {}
   })
 
-  // El salto cuenta como un gesto de la persona solo dentro de esta respuesta.
+  // The jump only counts as the person's gesture within this response.
   on('ui.key', { component: 'Pane', requestId: TIMELINE }, async ($, e, next) => {
     if (e.key === 'return') {
       await $.ui.close({ id: TIMELINE })

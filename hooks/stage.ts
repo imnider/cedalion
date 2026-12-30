@@ -1,10 +1,10 @@
 /**
- * El escenario de la mascota: cada celda de la terminal son 2×2 puntos, así que se mueve de
- * media en media celda. Aquí solo hay cálculo; mascot.tsx pone el reloj y dibuja.
+ * The mascot's stage: each terminal cell is 2×2 dots, so it moves in half-cell steps.
+ * This file only does the maths; mascot.tsx runs the clock and draws.
  */
 export const STAGE = { columns: 37, rows: 5 } as const
 
-/** Un tramo de la fila; `isFace` va oscuro sobre el color del cuerpo. */
+/** A run of the row; `isFace` is drawn dark over the body color. */
 export type Run = { text: string; color: string; isFace?: true }
 
 type Arm = 'down' | 'up' | 'high' | 'low'
@@ -32,7 +32,7 @@ const GRAY = '#808080'
 const SPRITE_WIDTH = 18
 const HOME = (STAGE.columns * 2 - SPRITE_WIDTH) / 2
 const GROUND = 5
-// En celdas: centro de la cabeza y primera columna libre a cada lado del cuerpo.
+// In cells: center of the head and first free column on each side of the body.
 const CENTER = Math.floor(STAGE.columns / 2)
 const LEFT_SIDE = HOME / 2 - 2
 const RIGHT_SIDE = (HOME + SPRITE_WIDTH) / 2 + 1
@@ -44,7 +44,7 @@ const REST: Pose = {
 const cycle = <T>(list: readonly T[], tick: number, every = 1): T =>
   list[Math.floor(tick / every) % list.length] as T
 
-/** Camina de `from` a `to`, levantando un poco el cuerpo en cada paso. */
+/** Walks from `from` to `to`, lifting the body slightly on each step. */
 const walk = (from: number, to: number, ticks: number) => (tick: number): Partial<Pose> => {
   const x = Math.round(from + ((to - from) * tick) / (ticks - 1))
   const isUp = tick % 4 < 2
@@ -61,7 +61,7 @@ const walk = (from: number, to: number, ticks: number) => (tick: number): Partia
 
 const HOP = [0, 0, -2, -4, -5, -5, -5, -4, -2, 0, 0, 0] as const
 
-/** Un salto: se agacha, sube con los brazos en alto y cae. */
+/** A hop: crouches, goes up with its arms raised and lands. */
 const hop = (tick: number): Partial<Pose> => {
   const step = tick % HOP.length
   const lift = HOP[step] as number
@@ -70,7 +70,7 @@ const hop = (tick: number): Partial<Pose> => {
   return lift === 0 ? {} : { y: GROUND + lift, left: 'high', right: 'high', eyes: 'happy' }
 }
 
-/** Símbolos que suben desde los lados del cuerpo, con un leve vaivén. */
+/** Symbols rising from the sides of the body, swaying slightly. */
 const rising = (tick: number, every: number, texts: readonly string[], colors: readonly string[]): Mark[] =>
   [0, 1, 2].flatMap(offset => {
     const born = Math.floor(tick / every) - offset
@@ -88,7 +88,7 @@ const SPARKLES: readonly (readonly [number, number])[] = [
 ]
 
 const SCENES: readonly Scene[] = [
-  // Entra caminando y saluda.
+  // Walks in and waves.
   { ticks: 32, at: walk(-SPRITE_WIDTH, HOME, 32) },
   {
     ticks: 34,
@@ -99,7 +99,7 @@ const SCENES: readonly Scene[] = [
       marks: tick < 32 ? [{ x: RIGHT_SIDE + 1, y: 1, text: greeting.slice(0, Math.ceil(tick / 2)), color: '#eeeeee' }] : [],
     }),
   },
-  // Piensa, con la estrella de Claude sobre la cabeza, y da con la idea.
+  // Thinks, with Claude's star above its head, and gets the idea.
   {
     ticks: 44,
     at: tick => ({
@@ -121,7 +121,7 @@ const SCENES: readonly Scene[] = [
     }),
   },
   { ticks: 10, at: tick => ({ eyes: tick === 5 ? 'shut' : 'open' }) },
-  // Baila: se inclina, desplaza los pies y alterna los brazos.
+  // Dances: leans, shuffles its feet and alternates its arms.
   {
     ticks: 72,
     at: tick => {
@@ -142,7 +142,7 @@ const SCENES: readonly Scene[] = [
     },
   },
   { ticks: 8, at: () => ({}) },
-  // Malabares: tres bolas que cruzan de mano a mano por encima de la cabeza.
+  // Juggles: three balls crossing from hand to hand above its head.
   {
     ticks: 72,
     at: tick => {
@@ -167,7 +167,7 @@ const SCENES: readonly Scene[] = [
       }
     },
   },
-  // Se enamora.
+  // Falls in love.
   {
     ticks: 46,
     at: tick => ({
@@ -179,7 +179,7 @@ const SCENES: readonly Scene[] = [
     }),
   },
   { ticks: 8, at: tick => ({ eyes: tick === 4 ? 'shut' : 'open' }) },
-  // Le entra sueño, ronca y se despierta de un salto.
+  // Gets sleepy, snores and wakes up with a start.
   { ticks: 16, at: tick => ({ eyes: tick % 8 < 5 ? 'open' : 'shut', left: 'low', right: 'low' }) },
   {
     ticks: 60,
@@ -197,14 +197,14 @@ const SCENES: readonly Scene[] = [
   },
   { ticks: 6, at: () => ({ eyes: 'wide', marks: [{ x: CENTER, y: 1, text: '!', color: YELLOW }] }) },
   { ticks: HOP.length, at: tick => ({ ...hop(tick), eyes: 'wide' }) },
-  // Se va por la derecha; al repetir vuelve a entrar por la izquierda.
+  // Leaves on the right; on repeat it comes back in from the left.
   { ticks: 32, at: walk(HOME, STAGE.columns * 2, 32) },
   { ticks: 8, at: () => ({ x: STAGE.columns * 2 }) },
 ]
 
 export const LOOP_TICKS = SCENES.reduce((sum, scene) => sum + scene.ticks, 0)
 
-/** El cuadro de la rutina en ese instante, por filas y tramos de color. */
+/** The routine's frame at that instant, by rows and color runs. */
 export function frameAt(tick: number, greeting: string): Run[][] {
   let left = tick % LOOP_TICKS
   for (const scene of SCENES) {
@@ -218,7 +218,7 @@ export const stillFrame = (): Run[][] => draw(REST)
 
 const LEGS = { stand: [4, 6, 11, 13], stepA: [4, 11], stepB: [6, 13], none: [] } as const
 
-// Puntos de cada brazo izquierdo: [columna, fila]; el derecho es su espejo.
+// Dots of each left arm: [column, row]; the right one is its mirror image.
 const ARMS: Record<Arm, readonly (readonly [number, number])[]> = {
   down: [[1, 2], [2, 2]],
   up: [[2, 2], [2, 1], [1, 1], [1, 0]],
@@ -247,7 +247,7 @@ function dotsOf(pose: Pose): Set<string> {
   return dots
 }
 
-// Un bloque por cada combinación de puntos: 1 arriba izq., 2 arriba der., 4 abajo izq., 8 abajo der.
+// One block per combination of dots: 1 top left, 2 top right, 4 bottom left, 8 bottom right.
 const BLOCKS = [' ', '▘', '▝', '▀', '▖', '▌', '▞', '▛', '▗', '▚', '▐', '▜', '▄', '▙', '▟', '█'] as const
 
 function draw(pose: Pose): Run[][] {
@@ -257,7 +257,7 @@ function draw(pose: Pose): Run[][] {
     ;[...mark.text].forEach((text, index) => letters.set(`${mark.x + index},${mark.y}`, { text, color: mark.color }))
   }
 
-  // Los ojos felices o dormidos son un trazo sobre el cuerpo, no un hueco.
+  // Happy or sleeping eyes are a stroke over the body, not a gap.
   const face = pose.eyes === 'happy' ? '^' : pose.eyes === 'asleep' ? '-' : null
   const eyeRow = Math.floor((pose.y + 1) / 2)
   const eyeCells = [5, 12].map(column => Math.floor((pose.x + pose.lean + pose.look + column) / 2))

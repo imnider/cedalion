@@ -1,4 +1,4 @@
-// Paleta oscura al estilo OpenCode, con el naranja de Claude como acento.
+// Dark palette in the OpenCode style, with Claude's orange as the accent.
 export const COLORS = {
   accent: 'claude',
   second: '#5c9cf5',
@@ -8,14 +8,14 @@ export const COLORS = {
   faint: '#3c3c3c',
   panel: '#1e1e1e',
   side: '#141414',
-  // El motor pinta con esta clave las filas del marco del panel: usarla iguala todo el fondo.
+  // The engine paints the rows of the panel's frame with this key: using it evens out the background.
   pane: 'composerSidebarBackground',
   added: '#7fd88f',
   error: '#e06c75',
 } as const
 
-// Letras al estilo del logo de OpenCode. Además de los bloques: `_` es sombra y `^`, medio
-// bloque de letra sobre sombra.
+// Letters in the style of the OpenCode logo. Besides the blocks: `_` is shadow and `^`, half a
+// letter block over shadow.
 const GLYPHS: Record<string, readonly [string, string, string, string]> = {
   c: ['    ', '█▀▀▀', '█___', '▀▀▀▀'],
   l: ['▄', '█', '█', '▀'],
@@ -28,7 +28,7 @@ const GLYPHS: Record<string, readonly [string, string, string, string]> = {
 
 export type LogoRun = { text: string; isShaded: boolean }
 
-/** Las cuatro filas de una palabra, partidas en tramos con sombra y sin ella. */
+/** The four rows of a word, split into runs with and without shadow. */
 export function wordmark(word: string): LogoRun[][] {
   return [0, 1, 2, 3].map(row => {
     const line = [...word].map(letter => GLYPHS[letter]?.[row] ?? '').join(' ')

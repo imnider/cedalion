@@ -114,7 +114,7 @@ Click **Git** or **MCP** in the panel to open or close each list, and scroll wit
 ## Good to know
 
 - Tested on Windows 11 with Windows Terminal. Reports from macOS and Linux are welcome.
-- To change the code, start with [docs/development.md](docs/development.md) (in Spanish).
+- To change the code, start with [docs/development.md](docs/development.md).
 
 ## Credits
 

@@ -10,9 +10,9 @@ const agentTypes = atom({ plugin: 'cedalion', key: 'agentTypes' } as const, [] a
 
 const DESCRIPTION_COLUMNS = 50
 
-/** `/subagents`: los tipos de subagente de la sesión, separados por su origen. */
+/** `/subagents`: the session's subagent types, grouped by where they come from. */
 export function registerAgents(on: On, texts: Texts): void {
-  // El motor lo anuncia por cada tipo que ofrece a Claude, con su origen.
+  // The engine announces it for each type it offers Claude, with its source.
   on('agent.offer', async ($, e, next) => {
     const offer = await next(e)
     const type: AgentType = { name: e.agent, description: e.description, source: e.source }
@@ -29,12 +29,12 @@ export function registerAgents(on: On, texts: Texts): void {
 
   on('command.run', { command: 'subagents' }, async $ => ({
     text: agentReport(await read($, agentTypes), texts),
-    // Es para la persona: no hace falta gastar contexto de Claude.
+    // It is for the person: no need to spend Claude's context.
     isTextDisplayOnly: true,
   }))
 }
 
-/** La lista para leer: proyecto y globales siempre; los demás orígenes, si tienen alguno. */
+/** The list to read: project and global always; the other sources, only if they have any. */
 export function agentReport(types: readonly AgentType[], texts: Texts): string {
   if (types.length === 0) return texts.agentsUnknown
 

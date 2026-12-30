@@ -1,9 +1,9 @@
 import type { ClientModule } from 'claude-code'
 
-/** Lo que mide y lo que el mod ya sabe, para avisar solo si cambió. */
+/** What it measures and what the mod already knows, to report only changes. */
 type Props = { known: number; columns: number; knownColumns: number }
 
-/** Hueco invisible que mide las columnas libres a la derecha de la etiqueta de modo. */
+/** Invisible gap that measures the free columns to the right of the mode label. */
 const Gauge: ClientModule<Props, number> = ({ known, columns, knownColumns }, surface) => {
   const { Text } = surface.elements
 

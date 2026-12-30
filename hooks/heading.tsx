@@ -5,8 +5,8 @@ import { COLORS } from './look'
 type Props = { label: string; count: number; isOpen: boolean }
 
 /**
- * Encabezado que se abre al pulsar. No es un Button porque ahí, si el ratón se mueve un poco antes
- * de soltar, la terminal selecciona texto y el clic se pierde; aquí el ratón queda capturado.
+ * Heading that opens when clicked. It isn't a Button because there, if the mouse moves a little before
+ * release, the terminal selects text and the click is lost; here the mouse is captured.
  */
 const Heading: ClientModule<Props, boolean> = ({ label, count, isOpen }, surface) => {
   const { Text } = surface.elements
